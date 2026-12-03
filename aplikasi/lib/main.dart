@@ -1,37 +1,39 @@
 import 'package:flutter/material.dart';
-import 'core/app_colors.dart';
-import 'screens/splash_screen.dart';
-import 'screens/login_screen.dart';
+import 'package:provider/provider.dart';
+import 'utils/app_theme.dart';
+import 'viewmodels/auth_viewmodel.dart';
+import 'viewmodels/cart_viewmodel.dart';
+import 'views/splash_screen.dart';
+import 'views/login_screen.dart';
+import 'views/register_screen.dart';
+import 'views/dashboard_screen.dart';
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MyApp());
+  runApp(const HaidarShopApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class HaidarShopApp extends StatelessWidget {
+  const HaidarShopApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-  return MaterialApp(
-  title: 'Alfagift Clone',
-  debugShowCheckedModeBanner: false,
-  theme: ThemeData(
-    colorScheme: ColorScheme.fromSeed(seedColor: alfaRed),
-    useMaterial3: true,
-    scaffoldBackgroundColor: Colors.white,
-  ),
-  initialRoute: '/',
-  routes: {
-    '/': (_) => const SplashScreen(),
-    '/login': (_) => const LoginScreen(),
-  },
-  // Sementara: dipakai kalau route '/profile' belum ada (profile belum di-merge)
-  onUnknownRoute: (settings) => MaterialPageRoute(
-    builder: (_) => const Scaffold(
-      body: Center(child: Text('Login berhasil (profile belum digabung)')),
-    ),
-  ),
-);
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthViewModel()),
+        ChangeNotifierProvider(create: (_) => CartViewModel()),
+      ],
+      child: MaterialApp(
+        title: 'Haidar Shop',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        initialRoute: '/splash',
+        routes: {
+          '/splash': (context) => const SplashScreen(),
+          '/login': (context) => const LoginScreen(),
+          '/register': (context) => const RegisterScreen(),
+          '/dashboard': (context) => const DashboardScreen(),
+        },
+      ),
+    );
   }
 }
