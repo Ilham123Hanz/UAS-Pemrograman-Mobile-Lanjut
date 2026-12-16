@@ -1,3 +1,4 @@
+// lib/screens/home/home_screen.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../viewmodels/auth_viewmodel.dart';
@@ -5,84 +6,86 @@ import '../../viewmodels/cart_viewmodel.dart';
 import '../../models/cart.dart';
 import '../../constants/app_constants.dart';
 import '../../widgets/custom_button.dart';
-import 'cart_detail_screen.dart';
-import 'cart_list_screen.dart';
-import 'profile_screen.dart';
+import '../../widgets/brand_logo.dart';
 
-class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
-
-  @override
-  State<DashboardScreen> createState() => _DashboardScreenState();
+// Utility function for currency formatting
+String _formatCurrency(double amount) {
+  return amount.toStringAsFixed(0).replaceAllMapped(
+    RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+    (Match m) => '${m[1]}.',
+  );
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
-  int _currentIndex = 0;
-
-  final List<Widget> _screens = [
-    const DashboardHome(),
-    const CartListScreen(),
-    const ProfileScreen(),
-  ];
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: _screens[_currentIndex],
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 10,
-              offset: const Offset(0, -5),
-            ),
-          ],
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  void _navigateToBelanja() {
+    // Navigate to Belanja tab via dashboard
+    // The dashboard will handle tab switching
+  }
+
+  void _showAddProductDialog(BuildContext context, CartViewModel cartVM) {
+    final qtyCtrl = TextEditingController(text: '1');
+    int selectedProductId = 1; // Default product
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Tambah Produk ke Keranjang'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<int>(
+                value: 1,
+                decoration: const InputDecoration(labelText: 'Pilih Produk'),
+                items: const [
+                  DropdownMenuItem(value: 1, child: Text('Aqua Air Mineral - Rp 5.000')),
+                  DropdownMenuItem(value: 2, child: Text('Ultra Milk Susu UHT - Rp 9.500')),
+                  DropdownMenuItem(value: 3, child: Text('Tehbotol Sosro - Rp 4.900')),
+                  DropdownMenuItem(value: 4, child: Text('Roti Tawar - Rp 18.000')),
+                  DropdownMenuItem(value: 5, child: Text('Indomie Goreng - Rp 3.500')),
+                ],
+                onChanged: (val) => setState(() {}),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                decoration: const InputDecoration(labelText: 'Jumlah'),
+                keyboardType: TextInputType.number,
+                controller: TextEditingController(text: '1'),
+              ),
+            ],
+          ),
         ),
-        child: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: (index) => setState(() => _currentIndex = index),
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined),
-              activeIcon: Icon(Icons.home),
-              label: 'Beranda',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.shopping_cart_outlined),
-              activeIcon: Icon(Icons.shopping_cart),
-              label: 'Keranjang',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline),
-              activeIcon: Icon(Icons.person),
-              label: 'Profil',
-            ),
-          ],
-        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final qty = 1;
+              final success = await cartVM.addToCart(1, qty);
+              if (success && mounted) {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Produk berhasil ditambahkan ke keranjang'),
+                    backgroundColor: Colors.green,
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }
+            },
+            child: const Text('Tambah'),
+          ),
+        ],
       ),
-    );
-  }
-}
-
-class DashboardHome extends StatefulWidget {
-  const DashboardHome({super.key});
-
-  @override
-  State<DashboardHome> createState() => _DashboardHomeState();
-}
-
-class _DashboardHomeState extends State<DashboardHome> {
-  void _showProducts() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Fitur katalog produk akan segera hadir')),
-    );
-  }
-
-  String _formatCurrency(double amount) {
-    return amount.toStringAsFixed(0).replaceAllMapped(
-      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-      (Match m) => '${m[1]}.',
     );
   }
 
@@ -91,7 +94,10 @@ class _DashboardHomeState extends State<DashboardHome> {
     return Scaffold(
       backgroundColor: const Color(AppConstants.backgroundColorValue),
       appBar: AppBar(
-        title: const Text('Haidar Shop'),
+        title: const Text('BelanjaKu'),
+        backgroundColor: Colors.white,
+        elevation: 0,
+        foregroundColor: const Color(AppConstants.textPrimaryValue),
         actions: [
           Consumer<AuthViewModel>(
             builder: (context, authVM, child) {
@@ -122,6 +128,7 @@ class _DashboardHomeState extends State<DashboardHome> {
             onRefresh: () async {
               await cartVM.loadCart();
             },
+            color: const Color(AppConstants.primaryColorValue),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
@@ -163,7 +170,7 @@ class _DashboardHomeState extends State<DashboardHome> {
                         ),
                         const SizedBox(height: 8),
                         const Text(
-                          'Selamat datang di Haidar Shop\nKelola keranjang belanja Anda dengan mudah',
+                          'Selamat datang di BelanjaKu\nKelola keranjang belanja Anda dengan mudah',
                           style: TextStyle(
                             fontSize: 14,
                             color: Colors.white70,
@@ -174,7 +181,7 @@ class _DashboardHomeState extends State<DashboardHome> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  
+
                   // Stats Row
                   Row(
                     children: [
@@ -207,7 +214,7 @@ class _DashboardHomeState extends State<DashboardHome> {
                     ],
                   ),
                   const SizedBox(height: 24),
-                  
+
                   // Quick Actions
                   Text(
                     'Aksi Cepat',
@@ -227,9 +234,7 @@ class _DashboardHomeState extends State<DashboardHome> {
                           icon: Icons.shopping_cart_outlined,
                           color: const Color(AppConstants.primaryColorValue),
                           onTap: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Gunakan tab Keranjang di bawah')),
-                            );
+                            // Navigate to cart tab
                           },
                         ),
                       ),
@@ -240,13 +245,36 @@ class _DashboardHomeState extends State<DashboardHome> {
                           subtitle: 'Telusuri katalog',
                           icon: Icons.store_outlined,
                           color: Colors.purple,
-                          onTap: _showProducts,
+                          onTap: () {
+                            // Navigate to belanja tab
+                          },
                         ),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 16),
+
+                  // Tambah Produk Button
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _showAddProductDialog(context, context.read<CartViewModel>()),
+                      icon: const Icon(Icons.add_shopping_cart, size: 20),
+                      label: const Text(
+                        'Tambah Produk ke Keranjang',
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(AppConstants.primaryColorValue),
+                        side: BorderSide(color: const Color(AppConstants.primaryColorValue), width: 2),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        backgroundColor: const Color(AppConstants.primaryColorValue).withOpacity(0.05),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 24),
-                  
+
                   // Cart Items Preview
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -289,8 +317,8 @@ class _DashboardHomeState extends State<DashboardHome> {
                               icon: Icons.shopping_cart_outlined,
                               title: 'Keranjang Kosong',
                               subtitle: 'Mulai belanja dengan menambah produk ke keranjang',
-                              actionText: 'Belanja Sekarang',
-                              onAction: _showProducts,
+                              actionText: 'Tambah Produk',
+                              onAction: () => _showAddProductDialog(context, context.read<CartViewModel>()),
                             )
                           : ListView.separated(
                               shrinkWrap: true,
@@ -309,9 +337,10 @@ class _DashboardHomeState extends State<DashboardHome> {
         },
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showProducts,
+        onPressed: () => _showAddProductDialog(context, context.read<CartViewModel>()),
         icon: const Icon(Icons.add),
         label: const Text('Tambah Produk'),
+        backgroundColor: const Color(AppConstants.primaryColorValue),
       ),
     );
   }
@@ -500,7 +529,7 @@ class _CartItemPreviewCard extends StatelessWidget {
                 Text(
                   item.product.name,
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: const Color(AppConstants.textPrimaryValue),
                   ),
@@ -509,32 +538,48 @@ class _CartItemPreviewCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Qty: ${item.quantity} × Rp ${_formatCurrency(item.product.price)}',
+                  'Rp ${_formatCurrency(item.product.price)}',
                   style: TextStyle(
                     fontSize: 13,
-                    color: const Color(AppConstants.textSecondaryValue),
+                    fontWeight: FontWeight.w600,
+                    color: const Color(AppConstants.primaryColorValue),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Qty: ${item.quantity}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey.shade500,
                   ),
                 ),
               ],
             ),
           ),
-          Text(
-            'Rp ${_formatCurrency(item.subtotal)}',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: const Color(AppConstants.primaryColorValue),
-            ),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                'Rp ${_formatCurrency(item.subtotal)}',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(AppConstants.textPrimaryValue),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'x${item.quantity}',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey.shade500,
+                ),
+              ),
+            ],
           ),
         ],
       ),
-    );
-  }
-
-  String _formatCurrency(double amount) {
-    return amount.toStringAsFixed(0).replaceAllMapped(
-      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-      (Match m) => '${m[1]}.',
     );
   }
 }
@@ -556,50 +601,42 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(40),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              shape: BoxShape.circle,
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(40),
+        child: Column(
+          children: [
+            Icon(
+              icon,
+              size: 80,
+              color: Colors.grey.shade300,
             ),
-            child: Icon(icon, size: 40, color: Colors.grey.shade400),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: const Color(AppConstants.textPrimaryValue),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: const Color(AppConstants.textSecondaryValue),
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            subtitle,
-            style: TextStyle(
-              fontSize: 14,
-              color: const Color(AppConstants.textSecondaryValue),
+            const SizedBox(height: 8),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey.shade500,
+              ),
             ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 20),
-          CustomButton(
-            text: actionText,
-            onPressed: onAction,
-            icon: Icons.add,
-            width: 200,
-          ),
-        ],
+            const SizedBox(height: 24),
+            CustomButton(
+              text: actionText,
+              onPressed: onAction,
+              width: 200,
+            ),
+          ],
+        ),
       ),
     );
   }

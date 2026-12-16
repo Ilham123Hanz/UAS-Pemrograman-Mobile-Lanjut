@@ -1,3 +1,4 @@
+// lib/screens/login_screen.dart
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
@@ -67,7 +68,7 @@ class _LoginScreenState extends State<LoginScreen> {
           await AuthService.login(_emailCtrl.text.trim(), _passCtrl.text);
       if (!mounted) return;
       Navigator.of(context).pushNamedAndRemoveUntil(
-        '/profile',
+        '/dashboard',
         (_) => false,
         arguments: user,
       );
@@ -320,8 +321,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         children: [
                           _logo(),
                           const Spacer(),
-                          _pill(Icons.local_offer_outlined, 'Promo'),
-                          const SizedBox(width: 10),
                           _pill(Icons.storefront_outlined, 'Toko'),
                         ],
                       ),
@@ -431,7 +430,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: ElevatedButton(
                           onPressed: _valid && !_loading ? _submit : null,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: brandRed,
+                            backgroundColor: brandBlue,
                             foregroundColor: Colors.white,
                             disabledBackgroundColor: const Color(0xFF9A9A9A),
                             disabledForegroundColor: Colors.white,

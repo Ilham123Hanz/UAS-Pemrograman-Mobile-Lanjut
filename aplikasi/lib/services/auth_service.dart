@@ -1,3 +1,4 @@
+// lib/services/auth_service.dart
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../core/api_config.dart';
@@ -10,8 +11,6 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Error validasi dari server (mis. email sudah dipakai).
-/// [fieldErrors] berisi pesan per field: {'email': '...', 'phone': '...'}.
 class ValidationException extends ApiException {
   final Map<String, String> fieldErrors;
   ValidationException(super.message, this.fieldErrors);
@@ -33,8 +32,6 @@ class AuthService {
     }
   }
 
-  /// Ubah respons gagal menjadi exception. Format 'errors' mengikuti Laravel:
-  /// {"errors": {"email": ["Email sudah dipakai."]}}
   static ApiException _error(Map<String, dynamic> body, String fallback) {
     final errors = body['errors'];
     if (errors is Map && errors.isNotEmpty) {
@@ -60,7 +57,7 @@ class AuthService {
     try {
       res = await http
           .post(
-            Uri.parse('${ApiConfig.baseUrl}/login'),
+            Uri.parse('${ApiConfig.baseUrl}${ApiConfig.loginEndpoint}'),
             headers: {
               ...ApiConfig.headers(),
               'Content-Type': 'application/json',
@@ -104,7 +101,7 @@ class AuthService {
     try {
       res = await http
           .post(
-            Uri.parse('${ApiConfig.baseUrl}/register'),
+            Uri.parse('${ApiConfig.baseUrl}${ApiConfig.registerEndpoint}'),
             headers: {
               ...ApiConfig.headers(),
               'Content-Type': 'application/json',
@@ -136,13 +133,15 @@ class AuthService {
   /// Dipanggil splash screen: apakah user masih punya sesi yang sah?
   /// Memakai GET /profile (butuh token) untuk memeriksa token ke server.
   static Future<SessionStatus> checkSession() async {
-    final token = await TokenStorage.read();
-    if (token == null || token.isEmpty) return SessionStatus.loggedOut;
+    // Cek token lokal dulu
+    final isValid = await TokenStorage.isTokenValid();
+    if (!isValid) return SessionStatus.loggedOut;
 
     try {
+      final token = await TokenStorage.read();
       final res = await http
           .get(
-            Uri.parse('${ApiConfig.baseUrl}/profile'),
+            Uri.parse('${ApiConfig.baseUrl}${ApiConfig.profileEndpoint}'),
             headers: ApiConfig.headers(token: token),
           )
           .timeout(const Duration(seconds: 8));
@@ -175,7 +174,7 @@ class AuthService {
       if (token != null) {
         await http
             .post(
-              Uri.parse('${ApiConfig.baseUrl}/logout'),
+              Uri.parse('${ApiConfig.baseUrl}${ApiConfig.logoutEndpoint}'),
               headers: ApiConfig.headers(token: token),
             )
             .timeout(const Duration(seconds: 10));

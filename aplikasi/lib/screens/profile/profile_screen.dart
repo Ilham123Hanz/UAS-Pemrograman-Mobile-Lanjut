@@ -1,10 +1,13 @@
+// lib/screens/profile/profile_screen.dart
 import 'package:flutter/material.dart';
-import '../core/app_colors.dart';
-import '../core/app_info.dart';
-import '../services/auth_service.dart';
-import '../services/profile_service.dart';
-import '../widgets/brand_background.dart';
-import '../widgets/profile_avatar.dart';
+import 'package:provider/provider.dart';
+import '../../../core/app_colors.dart';
+import '../../../core/app_info.dart';
+import '../../../core/formatters.dart';
+import '../../../services/auth_service.dart';
+import '../../../services/profile_service.dart';
+import '../../../widgets/brand_background.dart';
+import '../../../widgets/profile_avatar.dart';
 
 /// Halaman "Akun" (route '/profile'): ringkasan profil, kelengkapan data,
 /// dan menu. Data diambil dari GET /profile.
@@ -52,7 +55,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _openDetail() async {
     await Navigator.of(context).pushNamed('/profile/detail');
-    if (mounted) _reload(); // data mungkin berubah setelah diedit
+    if (mounted) _reload();
   }
 
   void _soon(String what) {
@@ -77,7 +80,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Keluar', style: TextStyle(color: brandRed)),
+            child: Text('Keluar', style: TextStyle(color: brandRed)),
           ),
         ],
       ),
@@ -345,7 +348,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               label: const Text('Keluar'),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: brandRed,
-                                side: const BorderSide(color: brandRed),
+                                side: BorderSide(color: brandRed),
                                 minimumSize: const Size.fromHeight(48),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),

@@ -1,9 +1,10 @@
+// lib/screens/profile/profile_detail_screen.dart
 import 'package:flutter/material.dart';
-import '../core/app_colors.dart';
-import '../core/formatters.dart';
-import '../services/profile_service.dart';
-import '../widgets/brand_background.dart';
-import '../widgets/profile_avatar.dart';
+import '../../core/app_colors.dart';
+import '../../core/formatters.dart';
+import '../../services/profile_service.dart';
+import '../../widgets/brand_background.dart';
+import '../../widgets/profile_avatar.dart';
 
 /// Halaman "Profil Saya" (route '/profile/detail'): rincian data profil.
 /// Tombol Ubah membuka form edit ('/profile/edit').
@@ -109,8 +110,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
     );
   }
 
-  Widget _row(String label, String value, {String? note, bool last = false}) =>
-      Column(
+  Widget _row(String label, String value, {String? note, bool last = false}) => Column(
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
@@ -147,8 +147,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
         ],
       );
 
-  Widget _section(String title, VoidCallback onEdit, List<Widget> rows) =>
-      Column(
+  Widget _section(String title, VoidCallback onEdit, List<Widget> rows) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
