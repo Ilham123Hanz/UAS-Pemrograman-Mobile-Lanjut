@@ -1,7 +1,15 @@
 import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
+import '../core/app_info.dart';
+import '../core/token_storage.dart';
+import '../services/auth_service.dart';
+import '../widgets/brand_background.dart';
+import '../widgets/brand_logo.dart';
 
-/// Splash: tampil ~3 detik lalu pindah ke '/login'.
+/// Splash: latar biru bergradien + logo BelanjaKu, minimal 2 detik. Sambil
+/// menunggu, aplikasi memeriksa sesi:
+///  - sudah login & token sah -> langsung ke '/profile'
+///  - belum login / token ditolak -> ke '/login'
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -9,104 +17,75 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1000),
-  )..forward();
-
+class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(seconds: 3), () {
-      if (!mounted) return;
-      Navigator.of(context).pushReplacementNamed('/login');
-    });
+    _start();
   }
 
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
+  Future<void> _start() async {
+    final minDelay = Future.delayed(const Duration(seconds: 2));
+    final status = await AuthService.checkSession();
+    await minDelay;
+    if (!mounted) return;
+
+    if (status == SessionStatus.loggedOut) {
+      Navigator.of(context).pushReplacementNamed('/login');
+    } else {
+      // valid atau unknown (offline tapi masih ada token)
+      final user = await TokenStorage.readUser();
+      if (!mounted) return;
+      Navigator.of(context).pushReplacementNamed('/profile', arguments: user);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final w = MediaQuery.of(context).size.width;
+    final logoWidth = (w * 0.72).clamp(200.0, 340.0).toDouble();
+
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [alfaRed, alfaDarkRed],
-          ),
-        ),
-        child: SafeArea(
+      body: BrandBackground(
+        colors: const [brandBlue, brandNavy],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        child: Center(
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(
-                child: Center(
-                  child: FadeTransition(
-                    opacity: _ctrl,
-                    child: ScaleTransition(
-                      scale: Tween(begin: 0.8, end: 1.0).animate(
-                        CurvedAnimation(
-                            parent: _ctrl, curve: Curves.easeOutBack),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 24, vertical: 14),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(10),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x33000000),
-                                  blurRadius: 18,
-                                  offset: Offset(0, 8),
-                                ),
-                              ],
-                            ),
-                            child: const Text(
-                              'Alfagift',
-                              style: TextStyle(
-                                color: alfaRed,
-                                fontSize: 42,
-                                fontWeight: FontWeight.w900,
-                                fontStyle: FontStyle.italic,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 18),
-                          const Text(
-                            'Belanja praktis & hemat',
-                            style:
-                                TextStyle(color: Colors.white, fontSize: 15),
-                          ),
-                          const SizedBox(height: 36),
-                          const SizedBox(
-                            width: 26,
-                            height: 26,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2.5, color: Colors.white),
-                          ),
-                        ],
-                      ),
+              // Logo di dalam kartu putih supaya menonjol di atas latar biru
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x40000000),
+                      blurRadius: 24,
+                      offset: Offset(0, 10),
                     ),
-                  ),
+                  ],
+                ),
+                child: BrandLogo(width: logoWidth),
+              ),
+              const SizedBox(height: 22),
+              const Text(
+                kAppTagline,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  letterSpacing: 0.3,
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.only(bottom: 20),
-                child: Text(
-                  'UAS Pemrograman Mobile Lanjut',
-                  style: TextStyle(color: Colors.white70, fontSize: 12),
-                ),
+              const SizedBox(height: 30),
+              const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2.5, color: Colors.white),
               ),
             ],
           ),

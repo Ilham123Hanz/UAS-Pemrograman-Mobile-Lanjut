@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'core/app_colors.dart';
+import 'core/app_info.dart';
 import 'screens/splash_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/register_screen.dart';
+import 'screens/profile_screen.dart';
+import 'screens/profile_detail_screen.dart';
+import 'screens/profile_edit_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -13,25 +18,23 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-  return MaterialApp(
-  title: 'Alfagift Clone',
-  debugShowCheckedModeBanner: false,
-  theme: ThemeData(
-    colorScheme: ColorScheme.fromSeed(seedColor: alfaRed),
-    useMaterial3: true,
-    scaffoldBackgroundColor: Colors.white,
-  ),
-  initialRoute: '/',
-  routes: {
-    '/': (_) => const SplashScreen(),
-    '/login': (_) => const LoginScreen(),
-  },
-  // Sementara: dipakai kalau route '/profile' belum ada (profile belum di-merge)
-  onUnknownRoute: (settings) => MaterialPageRoute(
-    builder: (_) => const Scaffold(
-      body: Center(child: Text('Login berhasil (profile belum digabung)')),
-    ),
-  ),
-);
+    return MaterialApp(
+      title: kAppName,
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: brandBlue),
+        useMaterial3: true,
+        scaffoldBackgroundColor: Colors.white,
+      ),
+      initialRoute: '/',
+      routes: {
+        '/': (_) => const SplashScreen(),
+        '/login': (_) => const LoginScreen(),
+        '/register': (_) => const RegisterScreen(),
+        '/profile': (_) => const ProfileScreen(),
+        '/profile/detail': (_) => const ProfileDetailScreen(),
+        '/profile/edit': (_) => const ProfileEditScreen(),
+      },
+    );
   }
 }
