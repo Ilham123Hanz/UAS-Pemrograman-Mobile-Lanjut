@@ -9,12 +9,11 @@ import 'screens/profile_detail_screen.dart';
 import 'screens/profile_edit_screen.dart';
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MyApp());
+  runApp(const HaidarShopApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class HaidarShopApp extends StatelessWidget {
+  const HaidarShopApp({super.key});
 
   @override
   Widget build(BuildContext context) {
