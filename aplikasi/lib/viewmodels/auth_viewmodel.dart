@@ -3,8 +3,10 @@ import '../services/api_service.dart';
 import '../models/user.dart';
 
 class AuthViewModel extends ChangeNotifier {
-  final ApiService _apiService = ApiService();
-  
+  final ApiService _apiService;
+ 
+  AuthViewModel({ApiService? apiService}) : _apiService = apiService ?? ApiService();
+ 
   User? _user;
   bool _isLoading = false;
   String? _errorMessage;

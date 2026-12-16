@@ -63,7 +63,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           behavior: SnackBarBehavior.floating,
         ));
         Navigator.of(context).pushNamedAndRemoveUntil(
-          '/profile',
+          '/dashboard',
           (_) => false,
           arguments: user,
         );

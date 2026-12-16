@@ -1,3 +1,4 @@
+// lib/screens/splash_screen.dart
 import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
 import '../core/app_info.dart';
@@ -8,7 +9,8 @@ import '../widgets/brand_logo.dart';
 
 /// Splash: latar biru bergradien + logo BelanjaKu, minimal 2 detik. Sambil
 /// menunggu, aplikasi memeriksa sesi:
-///  - sudah login & token sah -> langsung ke '/profile'
+///  - sudah login & token sah (belum kadaluarsa 1 hari) -> langsung ke '/dashboard'
+///  - token kadaluarsa / tidak valid -> hapus token, ke '/login'
 ///  - belum login / token ditolak -> ke '/login'
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -32,11 +34,15 @@ class _SplashScreenState extends State<SplashScreen> {
 
     if (status == SessionStatus.loggedOut) {
       Navigator.of(context).pushReplacementNamed('/login');
-    } else {
-      // valid atau unknown (offline tapi masih ada token)
+    } else if (status == SessionStatus.valid) {
       final user = await TokenStorage.readUser();
       if (!mounted) return;
-      Navigator.of(context).pushReplacementNamed('/profile', arguments: user);
+      Navigator.of(context).pushReplacementNamed('/dashboard', arguments: user);
+    } else {
+      // unknown (offline tapi masih ada token lokal) - coba navigasi ke dashboard
+      final user = await TokenStorage.readUser();
+      if (!mounted) return;
+      Navigator.of(context).pushReplacementNamed('/dashboard', arguments: user);
     }
   }
 
