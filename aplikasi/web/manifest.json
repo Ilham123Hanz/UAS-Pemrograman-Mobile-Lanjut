@@ -1,6 +1,6 @@
 {
-    "name": "aplikasi",
-    "short_name": "aplikasi",
+    "name": "BelanjaKu",
+    "short_name": "BelanjaKu",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
