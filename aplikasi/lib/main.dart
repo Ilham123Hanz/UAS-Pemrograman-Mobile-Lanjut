@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'utils/app_theme.dart';
-import 'viewmodels/auth_viewmodel.dart';
-import 'viewmodels/cart_viewmodel.dart';
-import 'views/splash_screen.dart';
-import 'views/login_screen.dart';
-import 'views/register_screen.dart';
-import 'views/dashboard_screen.dart';
+import 'core/app_colors.dart';
+import 'core/app_info.dart';
+import 'screens/splash_screen.dart';
+import 'screens/login_screen.dart';
+import 'screens/register_screen.dart';
+import 'screens/profile_screen.dart';
+import 'screens/profile_detail_screen.dart';
+import 'screens/profile_edit_screen.dart';
 
 void main() {
   runApp(const HaidarShopApp());
@@ -17,23 +17,23 @@ class HaidarShopApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => AuthViewModel()),
-        ChangeNotifierProvider(create: (_) => CartViewModel()),
-      ],
-      child: MaterialApp(
-        title: 'Haidar Shop',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        initialRoute: '/splash',
-        routes: {
-          '/splash': (context) => const SplashScreen(),
-          '/login': (context) => const LoginScreen(),
-          '/register': (context) => const RegisterScreen(),
-          '/dashboard': (context) => const DashboardScreen(),
-        },
+    return MaterialApp(
+      title: kAppName,
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: brandBlue),
+        useMaterial3: true,
+        scaffoldBackgroundColor: Colors.white,
       ),
+      initialRoute: '/',
+      routes: {
+        '/': (_) => const SplashScreen(),
+        '/login': (_) => const LoginScreen(),
+        '/register': (_) => const RegisterScreen(),
+        '/profile': (_) => const ProfileScreen(),
+        '/profile/detail': (_) => const ProfileDetailScreen(),
+        '/profile/edit': (_) => const ProfileEditScreen(),
+      },
     );
   }
 }

@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
+import '../core/app_info.dart';
 import '../services/auth_service.dart';
+import '../widgets/brand_background.dart';
+import '../widgets/brand_logo.dart';
 
-/// Login satu layar (email + password), gaya Alfagift:
-/// header merah dengan 3 slide yang bisa digeser + kartu putih di bawah.
+/// Login satu layar (email + password): header biru dengan 3 slide yang bisa
+/// digeser + kartu putih di bawah.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -23,8 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   static const _slideCount = 3;
 
-  // Urutan tampil (sesuai Alfagift asli):
-  // 1) Aplikasi Belanja, 2) Pengiriman Instan, 3) Loyalty Program.
+  // Urutan tampil: 1) Aplikasi Belanja, 2) Pengiriman Instan, 3) Loyalty.
   // Angka = nomor slide di daftar _titles (0=Pengiriman, 1=Loyalty, 2=Aplikasi).
   static const _order = [2, 0, 1];
 
@@ -74,7 +76,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.toString()),
-          backgroundColor: alfaDarkRed,
+          backgroundColor: brandRedDark,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -96,8 +98,8 @@ class _LoginScreenState extends State<LoginScreen> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       border: border(const Color(0xFFDDDDDD)),
       enabledBorder: border(const Color(0xFFDDDDDD)),
-      focusedBorder: border(alfaRed, 1.5),
-      floatingLabelStyle: const TextStyle(color: alfaRed),
+      focusedBorder: border(brandBlue, 1.5),
+      floatingLabelStyle: const TextStyle(color: brandBlue),
     );
   }
 
@@ -122,20 +124,12 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
   Widget _logo() => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(8),
         ),
-        child: const Text(
-          'Alfagift',
-          style: TextStyle(
-            color: alfaRed,
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-            fontStyle: FontStyle.italic,
-          ),
-        ),
+        child: const BrandLogo(width: 112),
       );
 
   Widget _dots() => Row(
@@ -149,7 +143,7 @@ class _LoginScreenState extends State<LoginScreen> {
             height: 6,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: active ? alfaBlue : Colors.white,
+              color: active ? brandRed : Colors.white,
             ),
           );
         }),
@@ -172,7 +166,7 @@ class _LoginScreenState extends State<LoginScreen> {
               height: 160,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.12),
+                color: Colors.white.withValues(alpha: 0.12),
               ),
             ),
             Icon(mainIcon, size: 115, color: mainColor),
@@ -197,8 +191,8 @@ class _LoginScreenState extends State<LoginScreen> {
             Positioned(
               top: 4,
               right: 22,
-              child: _badge(
-                  const Icon(Icons.bolt, size: 26, color: alfaDarkRed)),
+              child:
+                  _badge(const Icon(Icons.bolt, size: 26, color: brandRed)),
             ),
           ],
         );
@@ -210,11 +204,14 @@ class _LoginScreenState extends State<LoginScreen> {
             Positioned(
               top: 0,
               left: 18,
-              child: _badge(const Text('A',
-                  style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white))),
+              child: _badge(
+                const Text('B',
+                    style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white)),
+                color: brandRed,
+              ),
             ),
             const Positioned(
               top: 10,
@@ -238,7 +235,7 @@ class _LoginScreenState extends State<LoginScreen> {
               top: 6,
               left: 16,
               child: Icon(Icons.local_drink,
-                  size: 38, color: Color(0xFF8EC5FF)),
+                  size: 38, color: Color(0xFF9ED0FF)),
             ),
             Positioned(
               top: 0,
@@ -263,8 +260,8 @@ class _LoginScreenState extends State<LoginScreen> {
   ];
 
   static const _subtitles = [
-    'Nikmati belanja praktis & hemat hanya di Alfagift',
-    'Belanja offline dan online selalu dapat A-Poin, A-Voucher, Alfa Stamp, dan Alfa Star',
+    'Nikmati belanja praktis & hemat hanya di $kAppName',
+    'Belanja selalu dapat poin, voucher, dan hadiah menarik di $kAppName',
     'Temukan 10.000+ produk pilihan, termasuk item premium dan kemasan besar di Produk Online',
   ];
 
@@ -307,17 +304,11 @@ class _LoginScreenState extends State<LoginScreen> {
     final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [alfaRed, alfaDarkRed],
-          ),
-        ),
+      body: BrandBackground(
+        redAccentOnTop: true,
         child: Column(
           children: [
-            // ===== Header merah (slide) =====
+            // ===== Header biru (slide) =====
             Expanded(
               child: SafeArea(
                 bottom: false,
@@ -352,17 +343,17 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
 
+            // Garis merah tipis (mengulang motif biru-merah di logo)
+            Container(height: 4, color: brandRed),
+
             // ===== Kartu putih =====
             Container(
               width: double.infinity,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              ),
+              color: Colors.white,
               child: SafeArea(
                 top: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -393,7 +384,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             width: 56,
                             height: 56,
                             decoration: BoxDecoration(
-                              color: alfaRed,
+                              color: brandBlue,
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: const Icon(Icons.person,
@@ -440,7 +431,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: ElevatedButton(
                           onPressed: _valid && !_loading ? _submit : null,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: alfaRed,
+                            backgroundColor: brandRed,
                             foregroundColor: Colors.white,
                             disabledBackgroundColor: const Color(0xFF9A9A9A),
                             disabledForegroundColor: Colors.white,
@@ -462,6 +453,24 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       const SizedBox(height: 14),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Text('Belum punya akun? ',
+                              style: TextStyle(
+                                  fontSize: 13.5, color: Color(0xFF666666))),
+                          GestureDetector(
+                            onTap: () =>
+                                Navigator.of(context).pushNamed('/register'),
+                            child: const Text('Daftar',
+                                style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: brandRed,
+                                    fontWeight: FontWeight.bold)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
                       const Center(
                         child: Text.rich(
                           TextSpan(
@@ -470,9 +479,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             children: [
                               TextSpan(text: 'Ada kendala? '),
                               TextSpan(
-                                text: 'Sahabat Alamart',
+                                text: 'Pusat Bantuan $kAppName',
                                 style: TextStyle(
-                                    color: alfaBlue,
+                                    color: brandBlue,
                                     fontWeight: FontWeight.bold),
                               ),
                             ],
