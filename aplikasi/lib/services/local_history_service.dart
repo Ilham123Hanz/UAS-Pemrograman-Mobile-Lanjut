@@ -8,6 +8,10 @@ typedef OrderList = List<OrderMap>;
 class LocalHistoryService {
   static const String _storageKey = 'local_order_histories_v1';
 
+  /// Simulasi: pesanan berubah dari Diproses ke Dikirim setelah 30 detik.
+  /// Status Selesai hanya diubah customer lewat tombol "Pesanan Sudah Diterima".
+  static const Duration _shipAfter = Duration(seconds: 30);
+
   Future<OrderList> getLocalOrders() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_storageKey);
@@ -29,8 +33,12 @@ class LocalHistoryService {
     }
   }
 
-  Future<void> saveOrder(OrderMap order) async {
+  Future<void> _write(OrderList orders) async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_storageKey, jsonEncode(orders));
+  }
+
+  Future<void> saveOrder(OrderMap order) async {
     final current = await getLocalOrders();
 
     final orderId = (order['id'] ?? '').toString();
@@ -39,11 +47,11 @@ class LocalHistoryService {
       ...current.where((item) => (item['id'] ?? '').toString() != orderId),
     ];
 
-    await prefs.setString(_storageKey, jsonEncode(updated));
+    await _write(updated);
   }
 
+  /// Mengubah status satu pesanan lokal.
   Future<void> updateOrderStatus(String orderId, String newStatus) async {
-    final prefs = await SharedPreferences.getInstance();
     final current = await getLocalOrders();
 
     final OrderList updated = current.map((item) {
@@ -56,7 +64,29 @@ class LocalHistoryService {
       return item;
     }).toList();
 
-    await prefs.setString(_storageKey, jsonEncode(updated));
+    await _write(updated);
+  }
+
+  /// Pesanan dengan status Diproses berubah menjadi Dikirim
+  /// setelah [_shipAfter] sejak pesanan dibuat. Status lain tidak diubah.
+  Future<OrderList> syncLocalStatuses() async {
+    final current = await getLocalOrders();
+    final now = DateTime.now();
+    var changed = false;
+
+    final OrderList updated = current.map((order) {
+      if ((order['status'] ?? '').toString() != 'Diproses') return order;
+
+      final created = DateTime.tryParse((order['createdAtIso'] ?? '').toString());
+      if (created == null) return order;
+      if (now.difference(created) < _shipAfter) return order;
+
+      changed = true;
+      return {...order, 'status': 'Dikirim'};
+    }).toList();
+
+    if (changed) await _write(updated);
+    return updated;
   }
 
   Future<void> clearLocalOrders() async {

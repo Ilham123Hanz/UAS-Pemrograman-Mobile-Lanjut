@@ -1,9 +1,10 @@
-// lib/screens/profile/profile_edit_screen.dart
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../core/app_colors.dart';
 import '../../core/formatters.dart';
 import '../../services/auth_service.dart' show ApiException;
 import '../../services/profile_service.dart';
+import '../../widgets/profile_avatar.dart';
 
 /// Form "Ubah Profil" (route '/profile/edit', menerima ProfileData lewat
 /// arguments). Hanya field yang berubah yang dikirim lewat PUT /profile.
@@ -31,6 +32,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   DateTime? _birth;
   bool _inited = false;
   bool _saving = false;
+  bool _uploading = false;
+  bool _avatarChanged = false;
+  String? _avatarUrl;
 
   DateTime? _parseDate(String? s) {
     if (s == null || s.length < 10) return null;
@@ -54,6 +58,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         ? _data.gender
         : null;
     _birth = _parseDate(_data.birthDate);
+    _avatarUrl = _data.avatar;
   }
 
   @override
@@ -63,6 +68,98 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     }
     super.dispose();
   }
+
+  void _msg(String text, {bool error = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(text),
+      backgroundColor: error ? brandRedDark : null,
+      behavior: SnackBarBehavior.floating,
+    ));
+  }
+
+  Future<void> _changePhoto() async {
+    final picked = await ImagePicker()
+        .pickImage(source: ImageSource.gallery, maxWidth: 1024, imageQuality: 85);
+    if (picked == null) return;
+    setState(() => _uploading = true);
+    try {
+      final bytes = await picked.readAsBytes();
+      if (bytes.length > 2 * 1024 * 1024) {
+        _msg('Ukuran foto maksimal 2 MB', error: true);
+        return;
+      }
+      final name = picked.name.isNotEmpty ? picked.name : 'avatar.jpg';
+      final url = await ProfileService.uploadAvatar(bytes, name);
+      if (!mounted) return;
+      setState(() {
+        _avatarUrl = url != null ? '$url?t=${DateTime.now().millisecondsSinceEpoch}' : null;
+        _avatarChanged = true;
+      });
+      _msg('Foto profil diperbarui');
+    } on SessionExpiredException {
+      if (!mounted) return;
+      Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
+    } on ApiException catch (e) {
+      _msg(e.message, error: true);
+    } catch (_) {
+      _msg('Gagal mengunggah foto', error: true);
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  Future<void> _removePhoto() async {
+    setState(() => _uploading = true);
+    try {
+      await ProfileService.deleteAvatar();
+      if (!mounted) return;
+      setState(() {
+        _avatarUrl = null;
+        _avatarChanged = true;
+      });
+      _msg('Foto profil dihapus');
+    } on ApiException catch (e) {
+      _msg(e.message, error: true);
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  Widget _photoSection() => Padding(
+        padding: const EdgeInsets.only(bottom: 20),
+        child: Column(
+          children: [
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                ProfileAvatar(name: _name.text, url: _avatarUrl, radius: 48),
+                if (_uploading)
+                  const SizedBox(
+                    width: 96,
+                    height: 96,
+                    child: CircularProgressIndicator(strokeWidth: 3, color: brandBlue),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                TextButton.icon(
+                  onPressed: _uploading ? null : _changePhoto,
+                  icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                  label: const Text('Ganti Foto'),
+                ),
+                if (_avatarUrl != null)
+                  TextButton(
+                    onPressed: _uploading ? null : _removePhoto,
+                    child: Text('Hapus', style: TextStyle(color: brandRed)),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      );
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -101,6 +198,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     }
 
     final messenger = ScaffoldMessenger.of(context);
+    if (changes.isEmpty && _avatarChanged) {
+      Navigator.of(context).pop(true);
+      return;
+    }
     if (changes.isEmpty) {
       messenger.showSnackBar(const SnackBar(
         content: Text('Tidak ada perubahan'),
@@ -171,14 +272,18 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       appBar: AppBar(
         backgroundColor: brandBlue,
         foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white),
+        centerTitle: true,
         title: const Text('Ubah Profil',
-            style: TextStyle(fontWeight: FontWeight.bold)),
+            style: TextStyle(
+                fontWeight: FontWeight.bold, color: Colors.white)),
       ),
       body: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
           children: [
+            _photoSection(),
             _field('Nama', _name,
                 validator: (v) =>
                     (v == null || v.trim().isEmpty) ? 'Nama wajib diisi' : null),

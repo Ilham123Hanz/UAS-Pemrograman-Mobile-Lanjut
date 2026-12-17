@@ -24,8 +24,11 @@ class AuthViewModel extends ChangeNotifier {
     if (_isLoggedIn) {
       try {
         _user = await _apiService.getProfile();
-      } catch (e) {
-        await logout();
+      } on ApiException catch (e) {
+        // Hanya keluar kalau token memang ditolak server
+        if (e.statusCode == 401) await logout();
+      } catch (_) {
+        // error jaringan: tetap anggap login
       }
     }
     notifyListeners();
