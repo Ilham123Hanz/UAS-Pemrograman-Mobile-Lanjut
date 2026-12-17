@@ -1,6 +1,8 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../constants/app_constants.dart';
 import '../models/user.dart';
 import '../models/cart.dart';
@@ -103,10 +105,10 @@ class ApiService {
       if (data['success'] == true) {
         final user = User.fromLoginResponse(data);
         await saveToken(user.token!);
-        
+
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(AppConstants.userKey, jsonEncode(user.toJson()));
-        
+
         return user;
       } else {
         throw Exception(data['message'] ?? 'Login gagal');
@@ -187,10 +189,7 @@ class ApiService {
     final response = await _client.post(
       Uri.parse('$baseUrl${AppConstants.cartItemsEndpoint}'),
       headers: _privateHeaders,
-      body: jsonEncode({
-        'product_id': productId,
-        'quantity': quantity,
-      }),
+      body: jsonEncode({'product_id': productId, 'quantity': quantity}),
     );
 
     if (response.statusCode == 200 || response.statusCode == 201) {
@@ -262,15 +261,14 @@ class ApiService {
     double? minPrice,
     double? maxPrice,
   }) async {
-    final queryParams = <String, String>{
-      'page': page.toString(),
-    };
+    final queryParams = <String, String>{'page': page.toString()};
     if (search != null && search.isNotEmpty) queryParams['search'] = search;
     if (categoryId != null) queryParams['category_id'] = categoryId.toString();
     if (minPrice != null) queryParams['min_price'] = minPrice.toString();
     if (maxPrice != null) queryParams['max_price'] = maxPrice.toString();
 
-    final uri = Uri.parse('$baseUrl${AppConstants.productsEndpoint}').replace(queryParameters: queryParams);
+    final uri = Uri.parse('$baseUrl${AppConstants.productsEndpoint}')
+        .replace(queryParameters: queryParams);
     final response = await _client.get(uri, headers: _publicHeaders);
 
     if (response.statusCode == 200) {
@@ -303,6 +301,40 @@ class ApiService {
       return jsonDecode(response.body);
     } else {
       throw Exception('Gagal mengambil kategori');
+    }
+  }
+
+  // History Operations
+  Future<Map<String, dynamic>> getHistories({
+    int page = 1,
+    String? status,
+  }) async {
+    final queryParams = <String, String>{'page': page.toString()};
+    if (status != null && status.isNotEmpty) {
+      queryParams['status'] = status;
+    }
+
+    final uri = Uri.parse('$baseUrl/histories')
+        .replace(queryParameters: queryParams);
+    final response = await _client.get(uri, headers: _privateHeaders);
+
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body);
+    } else {
+      throw Exception('Gagal mengambil riwayat pesanan');
+    }
+  }
+
+  Future<Map<String, dynamic>> getHistoryDetail(int id) async {
+    final response = await _client.get(
+      Uri.parse('$baseUrl/histories/$id'),
+      headers: _privateHeaders,
+    );
+
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body);
+    } else {
+      throw Exception('Gagal mengambil detail riwayat pesanan');
     }
   }
 }

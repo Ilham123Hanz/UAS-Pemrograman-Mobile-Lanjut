@@ -1,3 +1,43 @@
+// lib/models/cart.dart
+typedef JsonMap = Map<String, dynamic>;
+
+int _toInt(dynamic value, {int fallback = 0}) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value is String) {
+    return int.tryParse(value) ?? double.tryParse(value)?.toInt() ?? fallback;
+  }
+  return fallback;
+}
+
+double _toDouble(dynamic value, {double fallback = 0.0}) {
+  if (value is double) return value;
+  if (value is num) return value.toDouble();
+  if (value is String) {
+    return double.tryParse(value) ?? fallback;
+  }
+  return fallback;
+}
+
+bool _toBool(dynamic value, {bool fallback = true}) {
+  if (value is bool) return value;
+  if (value is num) return value != 0;
+  if (value is String) {
+    final lower = value.toLowerCase();
+    if (lower == 'true' || lower == '1') return true;
+    if (lower == 'false' || lower == '0') return false;
+  }
+  return fallback;
+}
+
+String? _readImage(JsonMap json) {
+  final img = json['image']?.toString().trim();
+  if (img != null && img.isNotEmpty) return img;
+  final imgUrl = json['image_url']?.toString().trim();
+  if (imgUrl != null && imgUrl.isNotEmpty) return imgUrl;
+  return null;
+}
+
 class CartItem {
   final int id;
   final int productId;
@@ -13,17 +53,28 @@ class CartItem {
     required this.subtotal,
   });
 
-  factory CartItem.fromJson(Map<String, dynamic> json) {
+  factory CartItem.fromJson(JsonMap json) {
+    final rawProduct = json['product'];
+    final JsonMap productMap = rawProduct is Map
+        ? JsonMap.from(rawProduct)
+        : {};
+    final product = Product.fromJson(productMap);
+    final quantity = _toInt(json['quantity']);
+    final parsedSubtotal = _toDouble(json['subtotal']);
+    final subtotal = parsedSubtotal > 0
+        ? parsedSubtotal
+        : product.price * quantity;
+
     return CartItem(
-      id: json['id'] ?? 0,
-      productId: json['product_id'] ?? 0,
-      quantity: json['quantity'] ?? 0,
-      product: Product.fromJson(json['product'] ?? {}),
-      subtotal: (json['subtotal'] ?? 0).toDouble(),
+      id: _toInt(json['id']),
+      productId: _toInt(json['product_id'], fallback: product.id),
+      quantity: quantity,
+      product: product,
+      subtotal: subtotal,
     );
   }
 
-  Map<String, dynamic> toJson() {
+  JsonMap toJson() {
     return {
       'id': id,
       'product_id': productId,
@@ -61,23 +112,26 @@ class Product {
     this.category,
   });
 
-  factory Product.fromJson(Map<String, dynamic> json) {
+  factory Product.fromJson(JsonMap json) {
+    final rawCategory = json['category'];
     return Product(
-      id: json['id'] ?? 0,
-      name: json['name'] ?? '',
-      slug: json['slug'] ?? '',
-      sku: json['sku'] ?? '',
-      description: json['description'] ?? '',
-      price: (json['price'] ?? 0).toDouble(),
-      stock: json['stock'] ?? 0,
-      weight: (json['weight'] ?? 0).toDouble(),
-      isActive: json['is_active'] ?? true,
-      image: json['image'],
-      category: json['category'] != null ? Category.fromJson(json['category']) : null,
+      id: _toInt(json['id']),
+      name: (json['name'] ?? '').toString(),
+      slug: (json['slug'] ?? '').toString(),
+      sku: (json['sku'] ?? '').toString(),
+      description: (json['description'] ?? '').toString(),
+      price: _toDouble(json['price']),
+      stock: _toInt(json['stock']),
+      weight: _toDouble(json['weight']),
+      isActive: _toBool(json['is_active'], fallback: true),
+      image: _readImage(json),
+      category: rawCategory is Map
+          ? Category.fromJson(JsonMap.from(rawCategory))
+          : null,
     );
   }
 
-  Map<String, dynamic> toJson() {
+  JsonMap toJson() {
     return {
       'id': id,
       'name': name,
@@ -111,18 +165,18 @@ class Category {
     required this.isActive,
   });
 
-  factory Category.fromJson(Map<String, dynamic> json) {
+  factory Category.fromJson(JsonMap json) {
     return Category(
-      id: json['id'] ?? 0,
-      name: json['name'] ?? '',
-      slug: json['slug'] ?? '',
-      description: json['description'],
-      image: json['image'],
-      isActive: json['is_active'] ?? true,
+      id: _toInt(json['id']),
+      name: (json['name'] ?? '').toString(),
+      slug: (json['slug'] ?? '').toString(),
+      description: json['description']?.toString(),
+      image: _readImage(json),
+      isActive: _toBool(json['is_active'], fallback: true),
     );
   }
 
-  Map<String, dynamic> toJson() {
+  JsonMap toJson() {
     return {
       'id': id,
       'name': name,
@@ -145,19 +199,41 @@ class Cart {
     required this.totalPrice,
   });
 
-  factory Cart.fromJson(Map<String, dynamic> json) {
-    final data = json['data'] ?? json;
-    var itemsList = data['items'] as List? ?? [];
-    List<CartItem> items = itemsList.map((i) => CartItem.fromJson(i)).toList();
+  factory Cart.fromJson(JsonMap json) {
+    final rawData = json['data'];
+    final JsonMap data = rawData is Map ? JsonMap.from(rawData) : json;
+    final rawItems = data['items'];
+    final itemsList = rawItems is List ? rawItems : const [];
+
+    final List<CartItem> items = [];
+    for (final item in itemsList) {
+      if (item is Map) {
+        items.add(CartItem.fromJson(JsonMap.from(item)));
+      }
+    }
+
+    final computedItems = items.fold<int>(0, (sum, i) => sum + i.quantity);
+    final computedPrice = items.fold<double>(
+      0.0,
+      (sum, i) =>
+          sum + (i.subtotal > 0 ? i.subtotal : i.product.price * i.quantity),
+    );
+
+    final parsedItems = _toInt(data['total_items'], fallback: computedItems);
+    final parsedPrice = _toDouble(data['total_price'], fallback: computedPrice);
 
     return Cart(
       items: items,
-      totalItems: data['total_items'] ?? items.fold(0, (sum, item) => sum + item.quantity),
-      totalPrice: (data['total_price'] ?? items.fold(0.0, (sum, item) => sum + item.subtotal)).toDouble(),
+      totalItems: items.isNotEmpty && parsedItems <= 0
+          ? computedItems
+          : parsedItems,
+      totalPrice: items.isNotEmpty && parsedPrice <= 0
+          ? computedPrice
+          : parsedPrice,
     );
   }
 
-  Map<String, dynamic> toJson() {
+  JsonMap toJson() {
     return {
       'items': items.map((i) => i.toJson()).toList(),
       'total_items': totalItems,
@@ -179,16 +255,13 @@ class CartListResponse {
     required this.limit,
   });
 
-  factory CartListResponse.fromJson(Map<String, dynamic> json) {
-    // Mola API returns single cart, not list
-    var cartData = json['data'] ?? json;
-    Cart cart = Cart.fromJson(cartData);
-    
-    return CartListResponse(
-      carts: [cart],
-      total: 1,
-      skip: 0,
-      limit: 1,
-    );
+  factory CartListResponse.fromJson(JsonMap json) {
+    final rawCartData = json['data'];
+    final JsonMap cartData = rawCartData is Map
+        ? JsonMap.from(rawCartData)
+        : json;
+    final cart = Cart.fromJson(cartData);
+
+    return CartListResponse(carts: [cart], total: 1, skip: 0, limit: 1);
   }
 }

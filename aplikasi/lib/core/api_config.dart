@@ -29,4 +29,7 @@ class ApiConfig {
   // Product endpoints
   static const String productsEndpoint = '/products';
   static const String categoriesEndpoint = '/categories';
+
+  // History endpoints
+  static const String historiesEndpoint = '/histories';
 }
