@@ -1,9 +1,7 @@
 // lib/screens/profile/profile_screen.dart
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import '../../../core/app_colors.dart';
 import '../../../core/app_info.dart';
-import '../../../core/formatters.dart';
 import '../../../services/auth_service.dart';
 import '../../../services/profile_service.dart';
 import '../../../widgets/brand_background.dart';

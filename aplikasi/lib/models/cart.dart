@@ -1,6 +1,9 @@
 // lib/models/cart.dart
 typedef JsonMap = Map<String, dynamic>;
 
+/// Base URL untuk gambar produk yang dikirim server sebagai path relatif.
+const String _storageBase = 'https://mola.forloop.my.id/storage/';
+
 int _toInt(dynamic value, {int fallback = 0}) {
   if (value is int) return value;
   if (value is num) return value.toInt();
@@ -30,13 +33,26 @@ bool _toBool(dynamic value, {bool fallback = true}) {
   return fallback;
 }
 
+/// Mengubah path gambar dari server menjadi URL lengkap.
+/// Kalau sudah berupa URL, nilainya dibiarkan apa adanya.
+String? _resolveImage(String? value) {
+  if (value == null) return null;
+  final v = value.trim();
+  if (v.isEmpty || v == 'null') return null;
+  if (v.startsWith('http://') || v.startsWith('https://')) return v;
+
+  final clean = v
+      .replaceFirst(RegExp(r'^/'), '')
+      .replaceFirst(RegExp(r'^storage/'), '');
+  return '$_storageBase$clean';
+}
+
+/// Mencari gambar dari beberapa kemungkinan nama field di response API.
 String? _readImage(JsonMap json) {
-  final img = json['image']?.toString().trim();
-  if (img != null && img.isNotEmpty) return img;
-  final imgUrl = json['image_url']?.toString().trim();
-  if (imgUrl != null && imgUrl.isNotEmpty) return imgUrl;
-  final imgPath = json['image_path']?.toString().trim();
-  if (imgPath != null && imgPath.isNotEmpty) return imgPath;
+  for (final key in const ['image', 'image_url', 'image_path']) {
+    final resolved = _resolveImage(json[key]?.toString());
+    if (resolved != null) return resolved;
+  }
   return null;
 }
 

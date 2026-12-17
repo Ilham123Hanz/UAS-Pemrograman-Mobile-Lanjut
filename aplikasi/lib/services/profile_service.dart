@@ -1,127 +1,182 @@
-// lib/services/profile_service.dart
-import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:http/http.dart' as http;
 import '../core/api_config.dart';
 import '../core/token_storage.dart';
-import '../models/user.dart';
+import 'auth_service.dart' show ApiException;
 
-class SessionExpiredException implements Exception {}
+/// Dilempar saat token tidak ada / ditolak server (401).
+class SessionExpiredException extends ApiException {
+  SessionExpiredException() : super('Sesi berakhir, silakan login lagi.');
+}
+
+/// Gabungan data akun (`user`) dan data profil (`profile`) dari GET /profile.
+const _origin = 'https://mola.forloop.my.id';
+
+/// Bentuk URL foto dari field `avatar_url` / `avatar` di respons API.
+String? avatarUrlFrom(Map<String, dynamic> m) {
+  final url = m['avatar_url']?.toString() ?? '';
+  if (url.startsWith('http') && !url.contains('example.com')) return url;
+  final path = m['avatar']?.toString() ?? '';
+  if (path.isEmpty) return null;
+  if (path.startsWith('http')) return path;
+  return '$_origin/storage/${path.replaceFirst(RegExp(r'^/'), '')}';
+}
 
 class ProfileData {
-  final int id;
-  final String name;
-  final String? email;
-  final String? phone;
-  final String? avatar;
-  final String? fullName;
-  final String? gender;
-  final String? birthDate;
-  final String? address;
-  final String? city;
-  final String? province;
-  final String? postalCode;
-  final double completion;
-  final int filledCount;
-  final int totalCount;
+  final Map<String, dynamic> user;
+  final Map<String, dynamic> profile;
 
-  ProfileData({
-    required this.id,
-    required this.name,
-    this.email,
-    this.phone,
-    this.avatar,
-    this.fullName,
-    this.gender,
-    this.birthDate,
-    this.address,
-    this.city,
-    this.province,
-    this.postalCode,
-    required this.completion,
-    required this.filledCount,
-    required this.totalCount,
-  });
+  const ProfileData({required this.user, required this.profile});
 
-  factory ProfileData.fromJson(Map<String, dynamic> json) {
-    final user = json['user'] ?? json;
-    final profile = user['profile'] ?? {};
-    final fields = [
-      user['name'],
-      profile['full_name'],
-      profile['birth_date'],
-      profile['gender'],
-      profile['address'],
-      profile['city'],
-      profile['province'],
-      profile['postal_code'],
-    ];
-    final filled = fields.where((f) => f != null && f.toString().isNotEmpty).length;
-    final total = fields.length;
-    return ProfileData(
-      id: user['id'] ?? 0,
-      name: user['name'] ?? '',
-      email: user['email'],
-      phone: user['phone'],
-      avatar: profile['avatar'],
-      fullName: profile['full_name'],
-      gender: profile['gender'],
-      birthDate: profile['birth_date'],
-      address: profile['address'],
-      city: profile['city'],
-      province: profile['province'],
-      postalCode: profile['postal_code'],
-      completion: total > 0 ? filled / total : 0.0,
-      filledCount: filled,
-      totalCount: total,
-    );
+  String? _s(Map<String, dynamic> m, String key) {
+    final v = m[key];
+    if (v == null) return null;
+    final t = v.toString();
+    return t.isEmpty ? null : t;
   }
+
+  String get name => _s(user, 'name') ?? '-';
+  String? get email => _s(user, 'email');
+  String? get phone => _s(user, 'phone');
+  String? get fullName => _s(profile, 'full_name');
+  String? get gender => _s(profile, 'gender');
+  String? get birthDate => _s(profile, 'birth_date');
+  /// URL lengkap foto profil (atau null kalau belum ada).
+  String? get avatar => avatarUrlFrom(profile);
+  String? get address => _s(profile, 'address');
+  String? get city => _s(profile, 'city');
+  String? get province => _s(profile, 'province');
+  String? get postalCode => _s(profile, 'postal_code');
+
+  List<String?> get _tracked => [
+        phone,
+        fullName,
+        gender,
+        birthDate,
+        address,
+        city,
+        province,
+        postalCode,
+        avatar,
+      ];
+
+  int get totalCount => _tracked.length;
+  int get filledCount => _tracked.where((e) => e != null).length;
+  double get completion => filledCount / totalCount;
 }
 
 class ProfileService {
-  static Future<ProfileData> getProfile() async {
-    final token = await TokenStorage.read();
-    if (token == null) throw SessionExpiredException();
+  static Uri get _uri => Uri.parse('${ApiConfig.baseUrl}/profile');
 
-    final response = await http.get(
-      Uri.parse('${ApiConfig.baseUrl}${ApiConfig.profileEndpoint}'),
-      headers: ApiConfig.headers(token: token),
-    ).timeout(const Duration(seconds: 15));
-
-    if (response.statusCode == 401 || response.statusCode == 403) {
-      await TokenStorage.clear();
-      throw SessionExpiredException();
-    }
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
-      if (data['success'] == true) {
-        return ProfileData.fromJson(data['data']);
-      }
-    }
-    throw Exception('Gagal mengambil profil');
+  static Future<String> _token() async {
+    final t = await TokenStorage.read();
+    if (t == null || t.isEmpty) throw SessionExpiredException();
+    return t;
   }
 
-  static Future<ProfileData> updateProfile(Map<String, dynamic> changes) async {
-    final token = await TokenStorage.read();
-    if (token == null) throw SessionExpiredException();
+  static String _message(Map<String, dynamic> body) {
+    final errors = body['errors'];
+    if (errors is Map && errors.isNotEmpty) {
+      final first = errors.values.first;
+      if (first is List && first.isNotEmpty) return first.first.toString();
+      return first.toString();
+    }
+    return body['message']?.toString() ?? 'Terjadi kesalahan';
+  }
 
-    final response = await http.put(
-      Uri.parse('${ApiConfig.baseUrl}${ApiConfig.profileEndpoint}'),
-      headers: ApiConfig.headers(token: token),
-      body: jsonEncode(changes),
-    ).timeout(const Duration(seconds: 15));
-
-    if (response.statusCode == 401 || response.statusCode == 403) {
+  static Future<Map<String, dynamic>> _handle(http.Response res) async {
+    if (res.statusCode == 401) {
       await TokenStorage.clear();
       throw SessionExpiredException();
     }
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
-      if (data['success'] == true) {
-        return ProfileData.fromJson(data['data']);
-      }
+    Map<String, dynamic> body;
+    try {
+      body = jsonDecode(res.body) as Map<String, dynamic>;
+    } catch (_) {
+      if (res.statusCode >= 200 && res.statusCode < 300) return {};
+      throw ApiException('Respon server tidak valid (${res.statusCode})');
     }
-    throw Exception('Gagal memperbarui profil');
+    final ok = res.statusCode >= 200 &&
+        res.statusCode < 300 &&
+        body['success'] != false;
+    if (ok) return body;
+    throw ApiException(_message(body));
+  }
+
+  /// GET /profile. Data user juga disimpan ke TokenStorage (cache lokal).
+  static Future<ProfileData> getProfile() async {
+    final token = await _token();
+    final http.Response res;
+    try {
+      res = await http
+          .get(_uri, headers: ApiConfig.headers(token: token))
+          .timeout(const Duration(seconds: 15));
+    } catch (_) {
+      throw ApiException('Tidak dapat terhubung ke server. Cek internet Kamu.');
+    }
+    final body = await _handle(res);
+    final data = (body['data'] as Map?) ?? {};
+    final user = Map<String, dynamic>.from((data['user'] as Map?) ?? {});
+    final profile = Map<String, dynamic>.from((data['profile'] as Map?) ?? {});
+    await TokenStorage.saveUser(user);
+    return ProfileData(user: user, profile: profile);
+  }
+
+  /// PUT /profile. Kirim hanya field yang berubah (API mendukung partial).
+  static Future<void> updateProfile(Map<String, dynamic> fields) async {
+    final token = await _token();
+    final http.Response res;
+    try {
+      res = await http
+          .put(
+            _uri,
+            headers: {
+              ...ApiConfig.headers(token: token),
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(fields),
+          )
+          .timeout(const Duration(seconds: 15));
+    } catch (_) {
+      throw ApiException('Tidak dapat terhubung ke server. Cek internet Kamu.');
+    }
+    await _handle(res);
+  }
+
+  /// POST /profile/avatar (multipart, field `avatar`). Mengembalikan URL foto baru.
+  static Future<String?> uploadAvatar(List<int> bytes, String filename) async {
+    final token = await _token();
+    final req = http.MultipartRequest('POST', Uri.parse('${ApiConfig.baseUrl}/profile/avatar'))
+      ..headers.addAll({
+        'Accept': 'application/json',
+        'api-key': ApiConfig.apiKey,
+        'Authorization': 'Bearer $token',
+      })
+      ..files.add(http.MultipartFile.fromBytes('avatar', bytes, filename: filename));
+    final http.Response res;
+    try {
+      res = await http.Response.fromStream(
+          await req.send().timeout(const Duration(seconds: 30)));
+    } catch (_) {
+      throw ApiException('Tidak dapat terhubung ke server. Cek internet Kamu.');
+    }
+    final body = await _handle(res);
+    final data = (body['data'] as Map?) ?? {};
+    return avatarUrlFrom(Map<String, dynamic>.from(data));
+  }
+
+  /// DELETE /profile/avatar
+  static Future<void> deleteAvatar() async {
+    final token = await _token();
+    final http.Response res;
+    try {
+      res = await http
+          .delete(Uri.parse('${ApiConfig.baseUrl}/profile/avatar'),
+              headers: ApiConfig.headers(token: token))
+          .timeout(const Duration(seconds: 15));
+    } catch (_) {
+      throw ApiException('Tidak dapat terhubung ke server. Cek internet Kamu.');
+    }
+    await _handle(res);
   }
 }

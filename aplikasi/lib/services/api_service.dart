@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants/app_constants.dart';
+import '../core/token_storage.dart';
 import '../models/cart.dart';
 import '../models/user.dart';
 
@@ -32,24 +33,20 @@ class ApiService {
   String? get token => _token;
 
   Future<void> initialize() async {
-    final prefs = await SharedPreferences.getInstance();
-    _token = prefs.getString(AppConstants.tokenKey);
-    await prefs.setString(AppConstants.apiKeyKey, AppConstants.apiKey);
+    // Token dibaca dari TokenStorage (sama dengan yang dipakai login & profil)
+    _token = await TokenStorage.read();
     log('ApiService initialized | token=${_token != null}', name: 'API');
   }
 
   Future<void> saveToken(String token) async {
     _token = token;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(AppConstants.tokenKey, token);
+    await TokenStorage.save(token);
     log('Token saved', name: 'API');
   }
 
   Future<void> clearToken() async {
     _token = null;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(AppConstants.tokenKey);
-    await prefs.remove(AppConstants.userKey);
+    await TokenStorage.clear();
     log('Token cleared', name: 'API');
   }
 

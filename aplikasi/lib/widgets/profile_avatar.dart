@@ -1,6 +1,8 @@
 // lib/widgets/profile_avatar.dart
 import 'package:flutter/material.dart';
+import '../core/app_colors.dart';
 
+/// Foto profil bulat; kalau tidak ada / gagal dimuat tampil inisial nama.
 class ProfileAvatar extends StatelessWidget {
   final String name;
   final String? url;
@@ -15,35 +17,33 @@ class ProfileAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
-    final colors = [
-      Colors.blue.shade400,
-      Colors.purple.shade400,
-      Colors.orange.shade400,
-      Colors.green.shade400,
-      Colors.red.shade400,
-      Colors.teal.shade400,
-      Colors.indigo.shade400,
-      Colors.pink.shade400,
-    ];
-    final bgColor = colors[name.hashCode.abs() % colors.length];
-
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: bgColor,
-      backgroundImage: (url != null && url!.isNotEmpty)
-          ? NetworkImage(url!)
-          : null,
-      child: (url == null || url!.isEmpty)
-          ? Text(
-              initial,
-              style: TextStyle(
-                fontSize: radius * 0.65,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            )
-          : null,
+    final initial = name.isNotEmpty && name != '-' ? name[0].toUpperCase() : '?';
+    final fallback = Container(
+      width: radius * 2,
+      height: radius * 2,
+      color: brandBlue,
+      alignment: Alignment.center,
+      child: Text(
+        initial,
+        style: TextStyle(
+          fontSize: radius * 0.8,
+          fontWeight: FontWeight.bold,
+          color: Colors.white,
+        ),
+      ),
+    );
+    final u = url;
+    if (u == null || u.isEmpty) return ClipOval(child: fallback);
+    return ClipOval(
+      child: Image.network(
+        u,
+        key: ValueKey(u),
+        width: radius * 2,
+        height: radius * 2,
+        fit: BoxFit.cover,
+        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+        errorBuilder: (_, __, ___) => fallback,
+      ),
     );
   }
 }

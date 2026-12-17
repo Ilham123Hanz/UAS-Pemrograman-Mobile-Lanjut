@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import '../../widgets/product_image.dart';
 import 'package:provider/provider.dart';
 
 import '../../viewmodels/cart_viewmodel.dart';
@@ -994,27 +995,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
                       borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(12),
                       ),
-                      child: imageUrl.isNotEmpty
-                          ? Image.network(
-                              imageUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Container(
-                                color: Colors.grey.shade100,
-                                child: Icon(
-                                  Icons.image_outlined,
-                                  color: Colors.grey.shade400,
-                                  size: 36,
-                                ),
-                              ),
-                            )
-                          : Container(
-                              color: Colors.grey.shade100,
-                              child: Icon(
-                                Icons.inventory_2_outlined,
-                                color: Colors.grey.shade400,
-                                size: 36,
-                              ),
-                            ),
+                      child: ProductImage(url: imageUrl, name: name),
                     ),
                     if (badges.isNotEmpty)
                       Positioned(

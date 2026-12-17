@@ -7,7 +7,6 @@ import 'screens/splash_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/dashboard_screen.dart';
-import 'screens/home/home_screen.dart';
 import 'screens/cart/cart_list_screen.dart';
 import 'screens/cart/cart_detail_screen.dart';
 import 'screens/profile/profile_screen.dart';
@@ -17,7 +16,6 @@ import 'screens/belanja/belanja_screen.dart';
 import 'screens/pesanan/pesanan_screen.dart';
 import 'viewmodels/auth_viewmodel.dart';
 import 'viewmodels/cart_viewmodel.dart';
-import 'services/api_service.dart';
 
 void main() {
   runApp(const HaidarShopApp());

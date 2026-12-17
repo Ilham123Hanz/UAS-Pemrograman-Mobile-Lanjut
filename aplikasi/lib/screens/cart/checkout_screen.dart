@@ -1,6 +1,7 @@
 // lib/screens/cart/checkout_screen.dart
 import 'package:flutter/material.dart';
 
+import '../../core/shipping.dart';
 import '../../services/local_history_service.dart';
 import '../pesanan/pesanan_screen.dart';
 
@@ -27,10 +28,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   static const Color _textDark = Color(0xFF212121);
   static const Color _textMuted = Color(0xFF757575);
 
+  static const String _deliveryHome = 'Dikirim ke Alamat';
+  static const String _deliveryPickup = 'Ambil di Toko';
+
   static const List<String> _stores = [
-    'Alfamart Way Halim',
-    'Alfamart Antasari',
-    'Alfamart Kedaton',
+    'Belanjaku Way Halim',
+    'Belanjaku Antasari',
+    'Belanjaku Kedaton',
   ];
 
   static const List<String> _paymentMethods = [
@@ -44,14 +48,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final TextEditingController _addressController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
 
-  String _deliveryType = 'Dikirim ke Alamat';
+  String _deliveryType = _deliveryHome;
   String _selectedStore = _stores.first;
   String _paymentMethod = _paymentMethods.first;
   bool _isSubmitting = false;
 
+  bool get _isPickup => _deliveryType == _deliveryPickup;
+  bool get _isCod => _paymentMethod.startsWith('COD');
+
   double get _shippingFee {
-    if (_deliveryType != 'Dikirim ke Alamat') return 0.0;
-    return widget.subtotal >= 100000 ? 0.0 : 10000.0;
+    if (_isPickup) return 0.0;
+    return shippingFeeFor(widget.subtotal);
   }
 
   double get _totalPayment => widget.subtotal + _shippingFee;
@@ -72,20 +79,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         );
   }
 
+  /// Membaca harga dari berbagai bentuk (angka, "12000", "12.000", "Rp 12.000").
+  double _toRupiah(dynamic value) {
+    if (value is num) return value.toDouble();
+    final digits = (value ?? '').toString().replaceAll(RegExp(r'[^0-9]'), '');
+    return double.tryParse(digits) ?? 0.0;
+  }
+
   String _formatOrderDate(DateTime dt) {
     const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'Mei',
-      'Jun',
-      'Jul',
-      'Agu',
-      'Sep',
-      'Okt',
-      'Nov',
-      'Des',
+      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
     ];
     final day = dt.day.toString().padLeft(2, '0');
     final month = months[dt.month - 1];
@@ -102,51 +106,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return '$prefix-$yy$mm$dd-$suffix';
   }
 
-  Future<void> _submitOrder() async {
-    if (_isSubmitting) return;
-
-    if (widget.items.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Keranjang masih kosong.'),
-          backgroundColor: _alfaRed,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
-    final addressText = _addressController.text.trim();
-    if (_deliveryType == 'Dikirim ke Alamat' && addressText.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Isi alamat pengiriman terlebih dahulu.'),
-          backgroundColor: _alfaRed,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
-    setState(() => _isSubmitting = true);
-
-    final now = DateTime.now();
-    final isStore = _deliveryType == 'Ambil di Toko';
-    final channel = isStore ? 'store' : 'app';
-    final orderId = _generateOrderCode(isStore ? 'T' : 'O', now);
+  OrderMap _buildOrder(DateTime now, String addressText) {
+    final orderId = _generateOrderCode(_isPickup ? 'T' : 'O', now);
     final totalQty = widget.items.fold<int>(
       0,
       (sum, el) => sum + (int.tryParse((el['qty'] ?? 1).toString()) ?? 1),
     );
     final firstItem = widget.items.first;
 
-    final OrderMap newOrder = {
+    return {
       'id': orderId,
-      'channel': channel,
+      'channel': _isPickup ? 'store' : 'app',
       'date': _formatOrderDate(now),
       'createdAtIso': now.toIso8601String(),
       'deliveryType': _deliveryType,
-      'shipmentText': isStore ? _selectedStore : '1 Pengiriman',
+      'shipmentText': _isPickup ? _selectedStore : '1 Pengiriman',
       'status': 'Diproses',
       'mainProduct': (firstItem['name'] ?? 'Produk Belanja').toString(),
       'productCount': totalQty > 0 ? totalQty : 1,
@@ -155,127 +129,91 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       'shippingFee': _shippingFee,
       'total': _totalPayment,
       'paymentMethod': _paymentMethod,
-      'address': isStore ? _selectedStore : addressText,
+      'address': _isPickup ? _selectedStore : addressText,
       'note': _noteController.text.trim(),
       'source': 'local',
       'itemsList': widget.items,
     };
+  }
 
-    String? clearWarning;
+  /// Pembayaran simulasi. Tidak terhubung ke payment gateway.
+  /// Pesanan langsung disimpan ke riwayat, keranjang dikosongkan,
+  /// lalu pengguna dibawa ke halaman Pesanan.
+  Future<void> _submitOrder() async {
+    if (_isSubmitting) return;
+
+    if (widget.items.isEmpty) {
+      _showError('Keranjang masih kosong.');
+      return;
+    }
+
+    final addressText = _addressController.text.trim();
+    if (!_isPickup && addressText.isEmpty) {
+      _showError('Isi alamat pengiriman terlebih dahulu.');
+      return;
+    }
+
+    // Ambil referensi sebelum await, supaya aman dipakai setelah layar ditutup
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    setState(() => _isSubmitting = true);
     try {
-      await _historyService.saveOrder(newOrder);
+      // Simulasi proses pembayaran
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
 
+      final order = _buildOrder(DateTime.now(), addressText);
+      await _historyService.saveOrder(order);
+
+      String? clearWarning;
       if (widget.onOrderCompleted != null) {
         try {
           await widget.onOrderCompleted!();
         } catch (e) {
           clearWarning =
-              'Pesanan tersimpan di Riwayat, namun keranjang belum berhasil dikosongkan: ${e.toString().replaceFirst('Exception: ', '')}';
+              'Keranjang belum berhasil dikosongkan: ${e.toString().replaceFirst('Exception: ', '')}';
         }
       }
 
-      if (!mounted) return;
-      await _showSuccessDialog(newOrder, clearWarning);
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(
           content: Text(
-            'Gagal memproses pesanan: ${e.toString().replaceFirst('Exception: ', '')}',
+            clearWarning ??
+                (_isCod
+                    ? 'Pesanan dibuat. Bayar saat barang diterima.'
+                    : 'Pembayaran berhasil (simulasi). Pesanan masuk ke Riwayat.'),
           ),
-          backgroundColor: _alfaRed,
+          backgroundColor: clearWarning != null
+              ? const Color(0xFFEF6C00)
+              : const Color(0xFF2E7D32),
           behavior: SnackBarBehavior.floating,
         ),
       );
-    } finally {
+
+      // Kembali ke halaman utama, lalu buka Riwayat Pesanan
+      navigator.popUntil((route) => route.isFirst);
+      navigator.push(
+        MaterialPageRoute(builder: (_) => const PesananScreen()),
+      );
+    } catch (e) {
       if (mounted) {
-        setState(() => _isSubmitting = false);
+        _showError(
+          'Gagal memproses pesanan: ${e.toString().replaceFirst('Exception: ', '')}',
+        );
       }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
-  Future<void> _showSuccessDialog(OrderMap order, String? clearWarning) async {
-    final navigator = Navigator.of(context);
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-          title: const Row(
-            children: [
-              Icon(Icons.check_circle, color: Color(0xFF2E7D32), size: 28),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Pesanan Berhasil',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: _textDark,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _summaryLine('No. Pesanan', order['id'].toString()),
-              _summaryLine('Pengiriman', order['deliveryType'].toString()),
-              _summaryLine('Pembayaran', order['paymentMethod'].toString()),
-              _summaryLine(
-                'Total Bayar',
-                'Rp ${_formatCurrency(_totalPayment)}',
-                isBold: true,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                order['channel'] == 'store'
-                    ? 'Tersimpan di tab Transaksi di Toko pada Riwayat Pesanan.'
-                    : 'Tersimpan di tab Transaksi di Aplikasi pada Riwayat Pesanan.',
-                style: const TextStyle(fontSize: 12, color: _textMuted),
-              ),
-              if (clearWarning != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  clearWarning,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFFEF6C00),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                navigator.pop(true);
-              },
-              child: const Text('Tutup'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                navigator.pop(true);
-                navigator.push(
-                  MaterialPageRoute(builder: (_) => const PesananScreen()),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _alfaRed,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Lihat Pesanan'),
-            ),
-          ],
-        );
-      },
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: _alfaRed,
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
@@ -306,6 +244,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final freeShippingText =
+        'gratis di atas Rp ${_formatCurrency(kFreeOngkirMinimum)}';
+
     return Scaffold(
       backgroundColor: _bgGrey,
       appBar: AppBar(
@@ -332,26 +273,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               child: Column(
                 children: [
                   _buildOptionTile(
-                    title: 'Dikirim ke Alamat',
-                    subtitle: widget.subtotal >= 100000
-                        ? 'Gratis ongkir (belanja min. Rp 100.000)'
-                        : 'Ongkir Rp 10.000 (gratis min. Rp 100.000)',
+                    title: _deliveryHome,
+                    subtitle: widget.subtotal > kFreeOngkirMinimum
+                        ? 'Gratis ongkir ($freeShippingText)'
+                        : 'Ongkir Rp ${_formatCurrency(kOngkirFlat)} ($freeShippingText)',
                     icon: Icons.delivery_dining,
-                    isSelected: _deliveryType == 'Dikirim ke Alamat',
-                    onTap: () =>
-                        setState(() => _deliveryType = 'Dikirim ke Alamat'),
+                    isSelected: !_isPickup,
+                    onTap: () => setState(() => _deliveryType = _deliveryHome),
                   ),
                   const SizedBox(height: 8),
                   _buildOptionTile(
-                    title: 'Ambil di Toko',
+                    title: _deliveryPickup,
                     subtitle: 'Gratis biaya pengiriman',
                     icon: Icons.storefront_outlined,
-                    isSelected: _deliveryType == 'Ambil di Toko',
-                    onTap: () =>
-                        setState(() => _deliveryType = 'Ambil di Toko'),
+                    isSelected: _isPickup,
+                    onTap: () => setState(() => _deliveryType = _deliveryPickup),
                   ),
                   const SizedBox(height: 12),
-                  if (_deliveryType == 'Dikirim ke Alamat')
+                  if (!_isPickup)
                     TextField(
                       controller: _addressController,
                       maxLines: 2,
@@ -382,9 +321,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               fontWeight: _selectedStore == store
                                   ? FontWeight.bold
                                   : FontWeight.normal,
-                              color: _selectedStore == store
-                                  ? _alfaBlue
-                                  : _textDark,
+                              color: _selectedStore == store ? _alfaBlue : _textDark,
                             ),
                             side: BorderSide(
                               color: _selectedStore == store
@@ -511,10 +448,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _alfaRed,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 14,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -528,9 +462,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : const Text(
-                        'Buat Pesanan',
-                        style: TextStyle(
+                    : Text(
+                        _isCod ? 'Buat Pesanan' : 'Bayar Sekarang',
+                        style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                         ),
@@ -589,9 +523,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected
-              ? _alfaBlue.withValues(alpha: 0.06)
-              : Colors.grey.shade50,
+          color: isSelected ? _alfaBlue.withValues(alpha: 0.06) : Colors.grey.shade50,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: isSelected ? _alfaBlue : Colors.grey.shade300,
@@ -610,9 +542,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     title,
                     style: TextStyle(
                       fontSize: 13.5,
-                      fontWeight: isSelected
-                          ? FontWeight.bold
-                          : FontWeight.w500,
+                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                       color: isSelected ? _alfaBlue : _textDark,
                     ),
                   ),
@@ -640,7 +570,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Widget _buildItemRow(OrderMap item) {
     final name = (item['name'] ?? 'Produk Belanja').toString();
     final qty = int.tryParse((item['qty'] ?? 1).toString()) ?? 1;
-    final price = double.tryParse((item['price'] ?? 0).toString()) ?? 0.0;
+    final price = _toRupiah(item['price']);
     final image = (item['image'] ?? '').toString();
 
     return Padding(
@@ -661,7 +591,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ? Image.network(
                       image,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const Icon(
+                      errorBuilder: (context, error, stackTrace) => const Icon(
                         Icons.shopping_bag_outlined,
                         color: _alfaRed,
                         size: 22,

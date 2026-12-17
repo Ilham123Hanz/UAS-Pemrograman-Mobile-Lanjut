@@ -1,77 +1,59 @@
-// lib/widgets/brand_logo.dart
 import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
+import '../core/app_info.dart';
 
+/// Logo BelanjaKu dari [kLogoAsset].
+///
+/// File logo berupa kanvas persegi dengan banner di tengah dan area putih
+/// di atas-bawahnya. [compact] = true memotong area putih itu sehingga yang
+/// tampil hanya banner. Kalau tinggi banner terpotong/kurang pas, ubah
+/// [_bannerHeightFactor] (0.34 = 34% dari tinggi gambar).
+///
+/// Kalau file logo tidak ditemukan, tampil teks [kAppName] sebagai cadangan.
 class BrandLogo extends StatelessWidget {
   final double width;
-  final double? height;
-  final Color? textColor;
+  final bool compact;
 
-  const BrandLogo({
-    super.key,
-    required this.width,
-    this.height,
-    this.textColor,
-  });
+  const BrandLogo({super.key, required this.width, this.compact = true});
+
+  static const _bannerHeightFactor = 0.34;
 
   @override
   Widget build(BuildContext context) {
-    final h = height ?? width * 0.35;
-    final c = textColor ?? Colors.white;
-    return SizedBox(
+    final image = Image.asset(
+      kLogoAsset,
       width: width,
-      height: h,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Lingkaran latar
-          Container(
-            width: h,
-            height: h,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: [brandRed, brandRedLight],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: brandRed.withValues(alpha: 0.4),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-          ),
-          // Ikon keranjang
-          Icon(
-            Icons.shopping_basket_rounded,
-            size: h * 0.55,
-            color: c,
-          ),
-          // Teks "BelanjaKu"
-          Positioned(
-            bottom: -h * 0.15,
-            child: Text(
-              'BelanjaKu',
+      fit: BoxFit.contain,
+      errorBuilder: (_, _, _) => SizedBox(
+        width: width,
+        height: width,
+        child: Center(
+          // FittedBox mengecilkan teks agar muat dalam satu baris
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: const Text(
+              kAppName,
+              maxLines: 1,
               style: TextStyle(
-                color: c,
-                fontSize: width * 0.18,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.5,
-                shadows: [
-                  Shadow(
-                    color: Colors.black.withValues(alpha: 0.2),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+                color: brandBlue,
+                fontSize: 32,
+                fontWeight: FontWeight.w900,
+                fontStyle: FontStyle.italic,
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
+
+    if (!compact) return image;
+    return ClipRect(
+  child: Align(
+    alignment: Alignment.centerLeft, 
+    widthFactor: 1,                  
+    heightFactor: _bannerHeightFactor,
+    child: image,
+  ),
+);
   }
 }

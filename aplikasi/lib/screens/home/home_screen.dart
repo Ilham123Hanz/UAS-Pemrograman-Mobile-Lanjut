@@ -7,6 +7,7 @@ import '../../models/cart.dart';
 import '../../constants/app_constants.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/brand_logo.dart';
+import '../../widgets/product_image.dart';
 import '../../core/app_colors.dart';
 
 // Utility function for currency formatting
@@ -29,76 +30,14 @@ class _HomeScreenState extends State<HomeScreen> {
     // Navigate to Belanja tab via dashboard
   }
 
-  void _showAddProductDialog(BuildContext context, CartViewModel cartVM) {
-    final qtyCtrl = TextEditingController(text: '1');
-    int selectedProductId = 1;
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Tambah Produk ke Keranjang'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<int>(
-                value: 1,
-                decoration: const InputDecoration(labelText: 'Pilih Produk'),
-                items: const [
-                  DropdownMenuItem(value: 1, child: Text('Aqua Air Mineral - Rp 5.000')),
-                  DropdownMenuItem(value: 2, child: Text('Ultra Milk Susu UHT - Rp 9.500')),
-                  DropdownMenuItem(value: 3, child: Text('Tehbotol Sosro - Rp 4.900')),
-                  DropdownMenuItem(value: 4, child: Text('Roti Tawar - Rp 18.000')),
-                  DropdownMenuItem(value: 5, child: Text('Indomie Goreng - Rp 3.500')),
-                ],
-                onChanged: (val) => setState(() {}),
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                decoration: const InputDecoration(labelText: 'Jumlah'),
-                keyboardType: TextInputType.number,
-                controller: TextEditingController(text: '1'),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final qty = 1;
-              final success = await cartVM.addToCart(1, qty);
-              if (success && mounted) {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Produk berhasil ditambahkan ke keranjang'),
-                    backgroundColor: Colors.green,
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: brandBlue,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Tambah'),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: scaffoldBg,
       appBar: AppBar(
-        title: const Text('BelanjaKu'),
+        centerTitle: false,
+        titleSpacing: 16,
+        title: const BrandLogo(width: 120),
         backgroundColor: Colors.white,
         elevation: 0,
         foregroundColor: textPrimary,
@@ -162,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Halo, ${authVM.user?.displayName ?? 'Pengguna'}! 👋',
+                          'Halo, ${authVM.user?.displayName ?? 'Pengguna'}!',
                           style: const TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
@@ -255,27 +194,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Tambah Produk Button
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () => _showAddProductDialog(context, context.read<CartViewModel>()),
-                      icon: const Icon(Icons.add_shopping_cart, size: 20),
-                      label: const Text(
-                        'Tambah Produk ke Keranjang',
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: brandBlue,
-                        side: const BorderSide(color: brandBlue, width: 2),
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        backgroundColor: brandBlue.withOpacity(0.05),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
                   // Cart Items Preview
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -318,8 +236,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               icon: Icons.shopping_cart_outlined,
                               title: 'Keranjang Kosong',
                               subtitle: 'Mulai belanja dengan menambah produk ke keranjang',
-                              actionText: 'Tambah Produk',
-                              onAction: () => _showAddProductDialog(context, context.read<CartViewModel>()),
+                              actionText: 'Mulai Belanja',
+                              onAction: () => Navigator.of(context).pushNamed('/belanja'),
                             )
                           : ListView.separated(
                               shrinkWrap: true,
@@ -336,13 +254,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           );
         },
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddProductDialog(context, context.read<CartViewModel>()),
-        icon: const Icon(Icons.add),
-        label: const Text('Tambah Produk'),
-        backgroundColor: brandBlue,
-        foregroundColor: Colors.white,
       ),
     );
   }
@@ -503,25 +414,13 @@ class _CartItemPreviewCard extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: item.product.image != null && item.product.image!.isNotEmpty
-                ? Image.network(
-                    item.product.image!,
-                    width: 50,
-                    height: 50,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      width: 50,
-                      height: 50,
-                      color: Colors.grey.shade200,
-                      child: Icon(Icons.image, color: Colors.grey.shade400),
-                    ),
-                  )
-                : Container(
-                    width: 50,
-                    height: 50,
-                    color: Colors.grey.shade200,
-                    child: Icon(Icons.inventory_2, color: Colors.grey.shade400),
-                  ),
+            child: ProductImage(
+              url: item.product.image,
+              name: item.product.name,
+              width: 50,
+              height: 50,
+              iconSize: 24,
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(

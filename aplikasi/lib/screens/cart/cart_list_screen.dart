@@ -1,11 +1,41 @@
 // lib/screens/cart/cart_list_screen.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../core/shipping.dart';
+import '../../services/local_history_service.dart';
 import '../../viewmodels/cart_viewmodel.dart';
 import '../../models/cart.dart';
 import '../../constants/app_constants.dart';
 import '../../widgets/custom_button.dart';
-import 'cart_detail_screen.dart';
+import '../../widgets/product_image.dart';
+import 'checkout_screen.dart';
+
+String _formatCurrency(double amount) {
+  return amount.toStringAsFixed(0).replaceAllMapped(
+    RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+    (Match m) => '${m[1]}.',
+  );
+}
+
+/// Harga satuan. Kalau product.price bernilai 0 (format API tidak terbaca),
+/// dihitung dari subtotal / qty supaya tidak tampil Rp 0.
+double _unitPriceOf(CartItem item) {
+  if (item.product.price > 0) return item.product.price;
+  return item.quantity > 0 ? item.subtotal / item.quantity : 0.0;
+}
+
+/// Mengubah item keranjang menjadi daftar item untuk CheckoutScreen.
+OrderList _toOrderItems(List<CartItem> items) {
+  return items.map((i) {
+    return <String, dynamic>{
+      'id': i.product.id,
+      'name': i.product.name,
+      'qty': i.quantity,
+      'price': _unitPriceOf(i),
+      'image': i.product.image ?? '',
+    };
+  }).toList();
+}
 
 class CartListScreen extends StatelessWidget {
   const CartListScreen({super.key});
@@ -99,17 +129,35 @@ class CartListScreen extends StatelessWidget {
     );
   }
 
+  void _openCheckout(BuildContext context, CartViewModel cartVM) {
+    final cart = cartVM.cart;
+    if (cart == null || cart.items.isEmpty) return;
+
+    final orderItems = _toOrderItems(cart.items);
+    // Id item keranjang disimpan dulu, karena cart.items bisa berubah setelah dipesan
+    final cartItemIds = cart.items.map((i) => i.id).toList();
+    final subtotal = cartVM.totalPrice;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CheckoutScreen(
+          items: orderItems,
+          subtotal: subtotal,
+          onOrderCompleted: () async {
+            for (final id in cartItemIds) {
+              await cartVM.removeCartItem(id);
+            }
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _buildCartSummary(BuildContext context, CartViewModel cartVM) {
     final subtotal = cartVM.totalPrice;
-    final double shipping = subtotal > 200000 ? 0 : 15000.0;
+    final double shipping = shippingFeeFor(subtotal);
     final double total = subtotal + shipping;
-
-    String formatCurrency(double amount) {
-      return amount.toStringAsFixed(0).replaceAllMapped(
-        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-        (Match m) => '${m[1]}.',
-      );
-    }
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -125,34 +173,25 @@ class CartListScreen extends StatelessWidget {
       ),
       child: Column(
         children: [
-          _SummaryRow('Subtotal', formatCurrency(subtotal)),
-          if (shipping > 0) ...[
-            const SizedBox(height: 8),
-            _SummaryRow('Ongkir', formatCurrency(shipping)),
-            const SizedBox(height: 8),
-            _SummaryRow('Diskon Ongkir', '-${formatCurrency(shipping)}', isDiscount: true),
-          ] else ...[
-            const SizedBox(height: 8),
+          _SummaryRow('Subtotal', _formatCurrency(subtotal)),
+          const SizedBox(height: 8),
+          if (shipping > 0)
+            _SummaryRow('Ongkir', _formatCurrency(shipping))
+          else
             _SummaryRow('Ongkir', 'GRATIS', isFree: true),
-          ],
           const SizedBox(height: 16),
           Container(
             height: 1,
             color: Colors.grey.shade200,
           ),
           const SizedBox(height: 16),
-          _SummaryRow('Total', formatCurrency(total), isTotal: true),
+          _SummaryRow('Total', _formatCurrency(total), isTotal: true),
           const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,
             height: 52,
             child: ElevatedButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const CartDetailScreen()),
-                );
-              },
+              onPressed: () => _openCheckout(context, cartVM),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(AppConstants.primaryColorValue),
                 foregroundColor: Colors.white,
@@ -169,7 +208,7 @@ class CartListScreen extends StatelessWidget {
     );
   }
 
-  Widget _SummaryRow(String label, String value, {bool isTotal = false, bool isDiscount = false, bool isFree = false}) {
+  Widget _SummaryRow(String label, String value, {bool isTotal = false, bool isFree = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -190,11 +229,9 @@ class CartListScreen extends StatelessWidget {
             fontWeight: isTotal ? FontWeight.bold : FontWeight.w600,
             color: isTotal
                 ? const Color(AppConstants.primaryColorValue)
-                : isDiscount
+                : isFree
                     ? const Color(AppConstants.successColorValue)
-                    : isFree
-                        ? const Color(AppConstants.successColorValue)
-                        : const Color(AppConstants.textPrimaryValue),
+                    : const Color(AppConstants.textPrimaryValue),
           ),
         ),
       ],
@@ -240,13 +277,6 @@ class _CartItemCard extends StatelessWidget {
     required this.onRemove,
   });
 
-  String formatCurrency(double amount) {
-    return amount.toStringAsFixed(0).replaceAllMapped(
-      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-      (Match m) => '${m[1]}.',
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -267,25 +297,13 @@ class _CartItemCard extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: item.product.image != null && item.product.image!.isNotEmpty
-                ? Image.network(
-                    item.product.image!,
-                    width: 80,
-                    height: 80,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      width: 80,
-                      height: 80,
-                      color: Colors.grey.shade200,
-                      child: Icon(Icons.image, color: Colors.grey.shade400),
-                    ),
-                  )
-                : Container(
-                    width: 80,
-                    height: 80,
-                    color: Colors.grey.shade200,
-                    child: Icon(Icons.inventory_2, color: Colors.grey.shade400),
-                  ),
+            child: ProductImage(
+              url: item.product.image,
+              name: item.product.name,
+              width: 80,
+              height: 80,
+              iconSize: 28,
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -303,9 +321,9 @@ class _CartItemCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 4),
-                if (item.product.description != null && item.product.description!.isNotEmpty)
+                if (item.product.description.isNotEmpty)
                   Text(
-                    item.product.description!,
+                    item.product.description,
                     style: TextStyle(
                       fontSize: 12,
                       color: Colors.grey.shade500,
@@ -315,7 +333,7 @@ class _CartItemCard extends StatelessWidget {
                   ),
                 const SizedBox(height: 8),
                 Text(
-                  'Rp ${formatCurrency(item.product.price)}',
+                  'Rp ${_formatCurrency(_unitPriceOf(item))}',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
@@ -367,7 +385,7 @@ class _CartItemCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Rp ${formatCurrency(item.subtotal)}',
+                'Rp ${_formatCurrency(item.subtotal)}',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
