@@ -1,16 +1,10 @@
 // lib/screens/dashboard_screen.dart
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../../viewmodels/auth_viewmodel.dart';
-import '../../viewmodels/cart_viewmodel.dart';
-import '../../models/cart.dart';
-import '../../constants/app_constants.dart';
-import '../../widgets/custom_button.dart';
-import 'cart/cart_list_screen.dart';
-import 'cart/cart_detail_screen.dart';
-import 'profile/profile_screen.dart';
+
+import 'belanja/belanja_screen.dart';
 import 'home/home_screen.dart';
 import 'pesanan/pesanan_screen.dart';
+import 'profile/profile_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -20,13 +14,15 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  static const Color _alfaRed = Color(0xFFD00B1C);
+
   int _currentIndex = 0;
 
-  final List<Widget> _screens = [
-    const HomeScreen(),
-    const CartListScreen(),
-    const PesananScreen(),
-    const ProfileScreen(),
+  final List<Widget> _screens = const [
+    HomeScreen(),
+    BelanjaScreen(),
+    PesananScreen(),
+    ProfileScreen(),
   ];
 
   @override
@@ -37,9 +33,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         decoration: BoxDecoration(
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withValues(alpha: 0.08),
               blurRadius: 10,
-              offset: const Offset(0, -5),
+              offset: const Offset(0, -4),
             ),
           ],
         ),
@@ -47,9 +43,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
           currentIndex: _currentIndex,
           onTap: (index) => setState(() => _currentIndex = index),
           type: BottomNavigationBarType.fixed,
-          selectedItemColor: const Color(AppConstants.primaryColorValue),
+          backgroundColor: Colors.white,
+          selectedItemColor: _alfaRed,
           unselectedItemColor: Colors.grey,
-          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+          selectedLabelStyle: const TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 12,
+          ),
           unselectedLabelStyle: const TextStyle(fontSize: 12),
           items: const [
             BottomNavigationBarItem(
