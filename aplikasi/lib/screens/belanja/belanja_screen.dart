@@ -1,5 +1,6 @@
 // lib/screens/belanja/belanja_screen.dart
 import 'dart:async';
+import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../viewmodels/cart_viewmodel.dart';
 import '../../services/api_service.dart';
 import '../cart/cart_list_screen.dart';
+import '../../core/app_colors.dart';
 
 typedef ProductMap = Map<String, dynamic>;
 
@@ -19,11 +21,21 @@ class BelanjaScreen extends StatefulWidget {
 
 class _BelanjaScreenState extends State<BelanjaScreen>
     with SingleTickerProviderStateMixin {
-  static const Color _alfaRed = Color(0xFFD00B1C);
-  static const Color _alfaBlue = Color(0xFF1565C0);
-  static const Color _bgGrey = Color(0xFFF5F5F5);
-  static const Color _textDark = Color(0xFF212121);
-  static const Color _textMuted = Color(0xFF757575);
+  late TabController _tabController;
+  final ApiService _apiService = ApiService();
+  final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
+
+  List<ProductMap> _products = [];
+  bool _isLoading = false;
+  bool _isLoadingMore = false;
+  bool _hasMore = true;
+  String? _errorMessage;
+  int _currentPage = 1;
+  int _requestId = 0;
+  String? _searchQuery;
+  int? _selectedCategoryId;
+  int? _addingProductId;
 
   static const List<ProductMap> _categories = [
     {
@@ -51,22 +63,6 @@ class _BelanjaScreenState extends State<BelanjaScreen>
       'color': Colors.indigo,
     },
   ];
-
-  late TabController _tabController;
-  final ApiService _apiService = ApiService();
-  final TextEditingController _searchController = TextEditingController();
-  Timer? _searchDebounce;
-
-  List<ProductMap> _products = [];
-  bool _isLoading = false;
-  bool _isLoadingMore = false;
-  bool _hasMore = true;
-  String? _errorMessage;
-  int _currentPage = 1;
-  int _requestId = 0;
-  String? _searchQuery;
-  int? _selectedCategoryId;
-  int? _addingProductId;
 
   @override
   void initState() {
@@ -315,11 +311,11 @@ class _BelanjaScreenState extends State<BelanjaScreen>
 
     if (productId <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('ID produk tidak valid (0). Cek data dari API produk.'),
-          backgroundColor: _alfaRed,
+          backgroundColor: brandRed,
           behavior: SnackBarBehavior.floating,
-          duration: Duration(seconds: 2),
+          duration: const Duration(seconds: 2),
         ),
       );
       return;
@@ -327,9 +323,9 @@ class _BelanjaScreenState extends State<BelanjaScreen>
 
     setState(() => _addingProductId = productId);
     try {
-      debugPrint('Klik + Keranjang | productId=$productId');
+      log('Klik + Keranjang | productId=$productId');
       final success = await cartVM.addToCart(productId, 1);
-      debugPrint(
+      log(
         'Hasil + Keranjang | success=$success | totalItems=${cartVM.totalItems} | error=${cartVM.errorMessage}',
       );
       if (!mounted) return;
@@ -341,20 +337,20 @@ class _BelanjaScreenState extends State<BelanjaScreen>
                 ? 'Produk ditambahkan ke keranjang'
                 : (cartVM.errorMessage ?? 'Gagal menambah ke keranjang'),
           ),
-          backgroundColor: success ? const Color(0xFF2E7D32) : _alfaRed,
+          backgroundColor: success ? brandGreen : brandRed,
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 2),
         ),
       );
     } catch (e) {
-      debugPrint('Error + Keranjang | $e');
+      log('Error + Keranjang | $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             'Gagal: ${e.toString().replaceFirst('Exception: ', '')}',
           ),
-          backgroundColor: _alfaRed,
+          backgroundColor: brandRed,
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 3),
         ),
@@ -369,7 +365,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _bgGrey,
+      backgroundColor: scaffoldBg,
       appBar: AppBar(
         title: const Text(
           'Belanja',
@@ -380,7 +376,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
           ),
         ),
         centerTitle: true,
-        backgroundColor: _alfaRed,
+        backgroundColor: brandBlue,
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
@@ -398,7 +394,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
                 icon: Badge(
                   isLabelVisible: count > 0,
                   backgroundColor: Colors.white,
-                  textColor: _alfaRed,
+                  textColor: brandBlue,
                   label: Text(
                     count > 99 ? '99+' : '$count',
                     style: const TextStyle(
@@ -418,9 +414,9 @@ class _BelanjaScreenState extends State<BelanjaScreen>
             color: Colors.white,
             child: TabBar(
               controller: _tabController,
-              indicatorColor: _alfaBlue,
+              indicatorColor: brandBlue,
               indicatorWeight: 3,
-              labelColor: _alfaBlue,
+              labelColor: brandBlue,
               unselectedLabelColor: const Color(0xFF616161),
               labelStyle: const TextStyle(
                 fontWeight: FontWeight.w700,
@@ -457,7 +453,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
 
   Widget _buildUntukmuTab() {
     return RefreshIndicator(
-      color: _alfaRed,
+      color: brandBlue,
       onRefresh: () => _loadProducts(refresh: true),
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -471,7 +467,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
+                    color: Colors.black.withOpacity(0.05),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
@@ -526,12 +522,12 @@ class _BelanjaScreenState extends State<BelanjaScreen>
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: _alfaBlue,
+          color: brandBlue,
         ),
       ),
-      backgroundColor: _alfaBlue.withValues(alpha: 0.08),
-      side: const BorderSide(color: _alfaBlue),
-      deleteIconColor: _alfaBlue,
+      backgroundColor: brandBlue.withOpacity(0.08),
+      side: const BorderSide(color: brandBlue),
+      deleteIconColor: brandBlue,
       onDeleted: _clearCategoryFilter,
     );
   }
@@ -543,14 +539,14 @@ class _BelanjaScreenState extends State<BelanjaScreen>
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        gradient: const LinearGradient(
-          colors: [_alfaRed, Color(0xFF8E0000)],
+        gradient: LinearGradient(
+          colors: [brandBlue, brandBlueDark],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         boxShadow: [
           BoxShadow(
-            color: _alfaRed.withValues(alpha: 0.28),
+            color: brandBlue.withOpacity(0.28),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -566,7 +562,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
               height: 140,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.1),
+                color: Colors.white.withOpacity(0.1),
               ),
             ),
           ),
@@ -578,7 +574,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
               height: 110,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.06),
+                color: Colors.white.withOpacity(0.06),
               ),
             ),
           ),
@@ -594,11 +590,11 @@ class _BelanjaScreenState extends State<BelanjaScreen>
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
+                    color: Colors.white.withOpacity(0.2),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: const Text(
-                    'PALING MURAH SEJAGAT',
+                    'PROMO SPESIAL',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 11,
@@ -609,7 +605,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
                 ),
                 const SizedBox(height: 10),
                 const Text(
-                  'DOUBLE A Poin',
+                  'Diskon Hingga 50%',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 24,
@@ -619,7 +615,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Penyelamat Tanggal Tua',
+                  'Cek produk favoritmu sekarang!',
                   style: TextStyle(color: Colors.white70, fontSize: 13),
                 ),
                 const SizedBox(height: 12),
@@ -644,7 +640,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.2),
+        color: Colors.white.withOpacity(0.2),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
@@ -688,12 +684,12 @@ class _BelanjaScreenState extends State<BelanjaScreen>
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isSelected ? _alfaBlue : Colors.transparent,
+                color: isSelected ? brandBlue : Colors.transparent,
                 width: 1.5,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
+                  color: Colors.black.withOpacity(0.04),
                   blurRadius: 6,
                   offset: const Offset(0, 2),
                 ),
@@ -705,7 +701,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
+                    color: color.withOpacity(0.12),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(cat['icon'] as IconData, color: color, size: 22),
@@ -717,7 +713,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
                   style: const TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
-                    color: _textDark,
+                    color: textPrimary,
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -732,7 +728,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
 
   Widget _buildProductListTab({String? filter}) {
     return RefreshIndicator(
-      color: _alfaRed,
+      color: brandBlue,
       onRefresh: () => _loadProducts(refresh: true),
       child: _buildProductListView(filter: filter),
     );
@@ -740,7 +736,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
 
   Widget _buildProductListView({String? filter}) {
     if (_isLoading && _products.isEmpty) {
-      return const Center(child: CircularProgressIndicator(color: _alfaRed));
+      return const Center(child: CircularProgressIndicator(color: brandBlue));
     }
 
     if (_errorMessage != null && _products.isEmpty) {
@@ -755,18 +751,18 @@ class _BelanjaScreenState extends State<BelanjaScreen>
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.cloud_off, size: 48, color: Colors.grey),
+                    const Icon(Icons.cloud_off, size: 48, color: textTertiary),
                     const SizedBox(height: 12),
                     Text(
                       _errorMessage!,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: _textMuted),
+                      style: const TextStyle(color: textSecondary),
                     ),
                     const SizedBox(height: 12),
                     ElevatedButton(
                       onPressed: () => _loadProducts(refresh: true),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _alfaRed,
+                        backgroundColor: brandBlue,
                         foregroundColor: Colors.white,
                       ),
                       child: const Text('Coba Lagi'),
@@ -795,7 +791,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
                   Icon(
                     Icons.inventory_2_outlined,
                     size: 64,
-                    color: Colors.grey.shade400,
+                    color: textTertiary,
                   ),
                   const SizedBox(height: 12),
                   const Text(
@@ -803,7 +799,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: _textDark,
+                      color: textPrimary,
                     ),
                   ),
                   if (_selectedCategoryId != null) ...[
@@ -854,7 +850,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
               itemBuilder: (context, index) {
                 if (index >= products.length) {
                   return const Center(
-                    child: CircularProgressIndicator(color: _alfaRed),
+                    child: CircularProgressIndicator(color: brandBlue),
                   );
                 }
                 return _buildProductCard(products[index]);
@@ -870,7 +866,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
     if (_isLoading && _products.isEmpty) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 24),
-        child: Center(child: CircularProgressIndicator(color: _alfaRed)),
+        child: Center(child: CircularProgressIndicator(color: brandBlue)),
       );
     }
 
@@ -884,18 +880,18 @@ class _BelanjaScreenState extends State<BelanjaScreen>
         ),
         child: Column(
           children: [
-            const Icon(Icons.cloud_off, size: 36, color: Colors.grey),
+            const Icon(Icons.cloud_off, size: 36, color: textTertiary),
             const SizedBox(height: 8),
             Text(
               _errorMessage!,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: _textMuted),
+              style: const TextStyle(fontSize: 13, color: textSecondary),
             ),
             const SizedBox(height: 10),
             ElevatedButton(
               onPressed: () => _loadProducts(refresh: true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: _alfaRed,
+                backgroundColor: brandBlue,
                 foregroundColor: Colors.white,
               ),
               child: const Text('Coba Lagi'),
@@ -916,7 +912,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
         child: const Center(
           child: Text(
             'Belum ada produk yang cocok',
-            style: TextStyle(color: _textMuted, fontSize: 13),
+            style: TextStyle(color: textSecondary, fontSize: 13),
           ),
         ),
       );
@@ -946,7 +942,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
               child: Text(
                 'Lihat Semua (${_products.length} produk)',
                 style: const TextStyle(
-                  color: _alfaBlue,
+                  color: brandBlue,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -981,7 +977,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
+                color: Colors.black.withOpacity(0.05),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -1061,7 +1057,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: _alfaRed,
+                            color: brandRed,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
@@ -1090,7 +1086,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: _textDark,
+                          color: textPrimary,
                           height: 1.3,
                         ),
                         maxLines: 2,
@@ -1105,7 +1101,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 10.5,
-                          color: Colors.grey.shade500,
+                          color: textTertiary,
                           decoration: TextDecoration.lineThrough,
                         ),
                       ),
@@ -1116,7 +1112,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
                       style: const TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.bold,
-                        color: _alfaRed,
+                        color: brandBlue,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1126,14 +1122,14 @@ class _BelanjaScreenState extends State<BelanjaScreen>
                           Icon(
                             Icons.star_rounded,
                             size: 13,
-                            color: Colors.amber.shade700,
+                            color: brandOrange,
                           ),
                           const SizedBox(width: 2),
                           Text(
                             rating.toStringAsFixed(1),
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.grey.shade600,
+                              color: textTertiary,
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -1145,7 +1141,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.grey.shade500,
+                              color: textTertiary,
                             ),
                           ),
                         ),
@@ -1160,7 +1156,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
                             ? null
                             : () => _addToCart(productId, cartVM),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: _alfaRed,
+                          backgroundColor: brandBlue,
                           foregroundColor: Colors.white,
                           padding: EdgeInsets.zero,
                           elevation: 0,
@@ -1198,11 +1194,11 @@ class _BelanjaScreenState extends State<BelanjaScreen>
 
   Color _getBadgeColor(dynamic badge) {
     final str = badge.toString().toLowerCase();
-    if (str.contains('new') || str.contains('baru')) return _alfaBlue;
-    if (str.contains('hot') || str.contains('populer')) return _alfaRed;
-    if (str.contains('sale') || str.contains('diskon')) return Colors.orange;
-    if (str.contains('best') || str.contains('terlaris')) return Colors.purple;
-    return _alfaRed;
+    if (str.contains('new') || str.contains('baru')) return brandBlue;
+    if (str.contains('hot') || str.contains('populer')) return brandRed;
+    if (str.contains('sale') || str.contains('diskon')) return brandOrange;
+    if (str.contains('best') || str.contains('terlaris')) return brandPurple;
+    return brandBlue;
   }
 
   Widget _buildSectionTitle(String title) {
@@ -1211,7 +1207,7 @@ class _BelanjaScreenState extends State<BelanjaScreen>
       style: const TextStyle(
         fontSize: 15.5,
         fontWeight: FontWeight.bold,
-        color: _textDark,
+        color: textPrimary,
       ),
     );
   }

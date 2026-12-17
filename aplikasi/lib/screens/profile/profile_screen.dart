@@ -63,6 +63,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       SnackBar(
         content: Text('$what segera hadir'),
         behavior: SnackBarBehavior.floating,
+        backgroundColor: brandBlue,
       ),
     );
   }
@@ -104,18 +105,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Container(
                 width: 46,
                 height: 46,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFE6F0FA),
+                decoration: BoxDecoration(
+                  color: brandBlue.withOpacity(0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, color: brandBlue),
               ),
               const SizedBox(height: 6),
-              Text(label,
-                  style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF1B4F82))),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: brandBlue,
+                ),
+              ),
             ],
           ),
         ),
@@ -136,20 +140,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(d.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 18, fontWeight: FontWeight.bold)),
+                        Text(
+                          d.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: textPrimary,
+                          ),
+                        ),
                         const SizedBox(height: 2),
-                        Text(d.email ?? '-',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Color(0xFF666666))),
+                        Text(
+                          d.email ?? '-',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: textSecondary),
+                        ),
                         if (d.phone != null)
-                          Text(d.phone!,
-                              style:
-                                  const TextStyle(color: Color(0xFF666666))),
+                          Text(
+                            d.phone!,
+                            style: const TextStyle(color: textSecondary),
+                          ),
                       ],
                     ),
                   ),
@@ -185,33 +197,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFBBD6EE)),
+            border: Border.all(color: brandBlue.withOpacity(0.2)),
           ),
           child: Row(
             children: [
-              const Icon(Icons.assignment_ind_outlined,
-                  size: 38, color: brandBlue),
+              const Icon(
+                Icons.assignment_ind_outlined,
+                size: 38,
+                color: brandBlue,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Lengkapi profil Kamu dulu, yuk!',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    const Text(
+                      'Lengkapi profil Kamu dulu, yuk!',
+                      style: TextStyle(fontWeight: FontWeight.bold, color: textPrimary),
+                    ),
                     const SizedBox(height: 8),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       child: LinearProgressIndicator(
                         value: d.completion,
                         minHeight: 8,
-                        color: brandRed,
+                        color: brandBlue,
                         backgroundColor: const Color(0xFFE3E8EE),
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text('${d.filledCount}/${d.totalCount} data terisi',
-                        style: const TextStyle(
-                            fontSize: 12.5, color: Color(0xFF777777))),
+                    Text(
+                      '${d.filledCount}/${d.totalCount} data terisi',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: textSecondary,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -223,11 +244,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _menuTile(IconData icon, String title, VoidCallback onTap) =>
-      ListTile(
+  Widget _menuTile(IconData icon, String title, VoidCallback onTap) => ListTile(
         leading: Icon(icon, color: brandBlue),
-        title: Text(title, style: const TextStyle(fontSize: 15.5)),
-        trailing: const Icon(Icons.chevron_right, color: Color(0xFF999999)),
+        title: Text(title, style: const TextStyle(fontSize: 15.5, color: textPrimary)),
+        trailing: const Icon(Icons.chevron_right, color: textTertiary),
         onTap: onTap,
       );
 
@@ -264,9 +284,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off, size: 48, color: Color(0xFF999999)),
+              const Icon(Icons.cloud_off, size: 48, color: textTertiary),
               const SizedBox(height: 12),
-              Text(message, textAlign: TextAlign.center),
+              Text(message, textAlign: TextAlign.center, style: const TextStyle(color: textSecondary)),
               const SizedBox(height: 14),
               ElevatedButton(
                 onPressed: _reload,
@@ -276,7 +296,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 child: const Text('Coba lagi'),
               ),
-              TextButton(onPressed: _logout, child: const Text('Keluar')),
+              TextButton(onPressed: _logout, child: const Text('Keluar', style: TextStyle(color: brandBlue))),
             ],
           ),
         ),
@@ -285,17 +305,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F9),
+      backgroundColor: scaffoldBg,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const Positioned(
+          Positioned(
             top: 0,
             left: 0,
             right: 0,
             height: 240,
             child: BrandBackground(
-              redAccentOnTop: true,
+              redAccentOnTop: false,
               child: SizedBox.expand(),
             ),
           ),
@@ -321,7 +341,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     builder: (context, snap) {
                       if (snap.connectionState != ConnectionState.done) {
                         return const Center(
-                            child: CircularProgressIndicator(color: brandBlue));
+                          child: CircularProgressIndicator(color: brandBlue),
+                        );
                       }
                       if (snap.hasError) {
                         final e = snap.error;
@@ -334,6 +355,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       final d = snap.data!;
                       return RefreshIndicator(
                         onRefresh: _refresh,
+                        color: brandBlue,
                         child: ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
