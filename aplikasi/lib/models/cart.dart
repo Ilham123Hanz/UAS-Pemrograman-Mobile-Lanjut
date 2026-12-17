@@ -35,6 +35,8 @@ String? _readImage(JsonMap json) {
   if (img != null && img.isNotEmpty) return img;
   final imgUrl = json['image_url']?.toString().trim();
   if (imgUrl != null && imgUrl.isNotEmpty) return imgUrl;
+  final imgPath = json['image_path']?.toString().trim();
+  if (imgPath != null && imgPath.isNotEmpty) return imgPath;
   return null;
 }
 
@@ -200,6 +202,7 @@ class Cart {
   });
 
   factory Cart.fromJson(JsonMap json) {
+    // Handle nested data structure from API
     final rawData = json['data'];
     final JsonMap data = rawData is Map ? JsonMap.from(rawData) : json;
     final rawItems = data['items'];

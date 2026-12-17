@@ -7,6 +7,7 @@ import '../../models/cart.dart';
 import '../../constants/app_constants.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/brand_logo.dart';
+import '../../core/app_colors.dart';
 
 // Utility function for currency formatting
 String _formatCurrency(double amount) {
@@ -26,12 +27,11 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   void _navigateToBelanja() {
     // Navigate to Belanja tab via dashboard
-    // The dashboard will handle tab switching
   }
 
   void _showAddProductDialog(BuildContext context, CartViewModel cartVM) {
     final qtyCtrl = TextEditingController(text: '1');
-    int selectedProductId = 1; // Default product
+    int selectedProductId = 1;
 
     showDialog(
       context: context,
@@ -82,6 +82,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               }
             },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: brandBlue,
+              foregroundColor: Colors.white,
+            ),
             child: const Text('Tambah'),
           ),
         ],
@@ -92,12 +96,12 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(AppConstants.backgroundColorValue),
+      backgroundColor: scaffoldBg,
       appBar: AppBar(
         title: const Text('BelanjaKu'),
         backgroundColor: Colors.white,
         elevation: 0,
-        foregroundColor: const Color(AppConstants.textPrimaryValue),
+        foregroundColor: textPrimary,
         actions: [
           Consumer<AuthViewModel>(
             builder: (context, authVM, child) {
@@ -105,13 +109,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.only(right: 16),
                 child: CircleAvatar(
                   radius: 18,
-                  backgroundColor: const Color(AppConstants.primaryColorValue).withOpacity(0.2),
+                  backgroundColor: brandBlue.withOpacity(0.1),
                   child: Text(
                     authVM.user?.displayName.isNotEmpty == true
                         ? authVM.user!.initials
                         : 'U',
                     style: const TextStyle(
-                      color: Color(AppConstants.primaryColorValue),
+                      color: brandBlue,
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
                     ),
@@ -128,7 +132,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onRefresh: () async {
               await cartVM.loadCart();
             },
-            color: const Color(AppConstants.primaryColorValue),
+            color: brandBlue,
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
@@ -141,17 +145,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [
-                          const Color(AppConstants.primaryColorValue),
-                          const Color(AppConstants.secondaryColorValue),
-                        ],
+                        colors: [brandBlue, brandBlueDark],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(AppConstants.primaryColorValue).withOpacity(0.3),
+                          color: brandBlue.withOpacity(0.3),
                           blurRadius: 15,
                           offset: const Offset(0, 5),
                         ),
@@ -190,7 +191,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           title: 'Item di Keranjang',
                           value: cartVM.totalItems.toString(),
                           icon: Icons.shopping_cart_outlined,
-                          color: const Color(AppConstants.primaryColorValue),
+                          color: brandBlue,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -199,7 +200,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           title: 'Total Harga',
                           value: 'Rp ${_formatCurrency(cartVM.totalPrice)}',
                           icon: Icons.attach_money_outlined,
-                          color: Colors.orange,
+                          color: brandOrange,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -208,7 +209,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           title: 'Produk Unik',
                           value: (cartVM.cart?.items.length ?? 0).toString(),
                           icon: Icons.inventory_2_outlined,
-                          color: Colors.blue,
+                          color: brandGreen,
                         ),
                       ),
                     ],
@@ -221,7 +222,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: const Color(AppConstants.textPrimaryValue),
+                      color: textPrimary,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -232,7 +233,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           title: 'Kelola Keranjang',
                           subtitle: '${cartVM.totalItems} item',
                           icon: Icons.shopping_cart_outlined,
-                          color: const Color(AppConstants.primaryColorValue),
+                          color: brandBlue,
                           onTap: () {
                             // Navigate to cart tab
                           },
@@ -244,7 +245,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           title: 'Belanja Produk',
                           subtitle: 'Telusuri katalog',
                           icon: Icons.store_outlined,
-                          color: Colors.purple,
+                          color: brandPurple,
                           onTap: () {
                             // Navigate to belanja tab
                           },
@@ -265,11 +266,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
                       ),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(AppConstants.primaryColorValue),
-                        side: BorderSide(color: const Color(AppConstants.primaryColorValue), width: 2),
+                        foregroundColor: brandBlue,
+                        side: const BorderSide(color: brandBlue, width: 2),
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        backgroundColor: const Color(AppConstants.primaryColorValue).withOpacity(0.05),
+                        backgroundColor: brandBlue.withOpacity(0.05),
                       ),
                     ),
                   ),
@@ -284,7 +285,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: const Color(AppConstants.textPrimaryValue),
+                          color: textPrimary,
                         ),
                       ),
                       if (cartVM.cart != null && cartVM.cart!.items.isNotEmpty)
@@ -297,7 +298,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Text(
                             'Lihat Semua',
                             style: TextStyle(
-                              color: const Color(AppConstants.primaryColorValue),
+                              color: brandBlue,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -340,7 +341,8 @@ class _HomeScreenState extends State<HomeScreen> {
         onPressed: () => _showAddProductDialog(context, context.read<CartViewModel>()),
         icon: const Icon(Icons.add),
         label: const Text('Tambah Produk'),
-        backgroundColor: const Color(AppConstants.primaryColorValue),
+        backgroundColor: brandBlue,
+        foregroundColor: Colors.white,
       ),
     );
   }
@@ -391,7 +393,7 @@ class _StatCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: const Color(AppConstants.textPrimaryValue),
+              color: textPrimary,
             ),
           ),
           const SizedBox(height: 4),
@@ -399,7 +401,7 @@ class _StatCard extends StatelessWidget {
             title,
             style: TextStyle(
               fontSize: 12,
-              color: const Color(AppConstants.textSecondaryValue),
+              color: textSecondary,
             ),
           ),
         ],
@@ -459,7 +461,7 @@ class _ActionCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: const Color(AppConstants.textPrimaryValue),
+                color: textPrimary,
               ),
             ),
             const SizedBox(height: 4),
@@ -467,7 +469,7 @@ class _ActionCard extends StatelessWidget {
               subtitle,
               style: TextStyle(
                 fontSize: 12,
-                color: const Color(AppConstants.textSecondaryValue),
+                color: textSecondary,
               ),
             ),
           ],
@@ -531,7 +533,7 @@ class _CartItemPreviewCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: const Color(AppConstants.textPrimaryValue),
+                    color: textPrimary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -542,7 +544,7 @@ class _CartItemPreviewCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: const Color(AppConstants.primaryColorValue),
+                    color: brandBlue,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -550,7 +552,7 @@ class _CartItemPreviewCard extends StatelessWidget {
                   'Qty: ${item.quantity}',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.grey.shade500,
+                    color: textTertiary,
                   ),
                 ),
               ],
@@ -565,7 +567,7 @@ class _CartItemPreviewCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: const Color(AppConstants.textPrimaryValue),
+                  color: textPrimary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -573,7 +575,7 @@ class _CartItemPreviewCard extends StatelessWidget {
                 'x${item.quantity}',
                 style: TextStyle(
                   fontSize: 12,
-                  color: Colors.grey.shade500,
+                  color: textTertiary,
                 ),
               ),
             ],
@@ -609,7 +611,7 @@ class _EmptyState extends StatelessWidget {
             Icon(
               icon,
               size: 80,
-              color: Colors.grey.shade300,
+              color: textTertiary,
             ),
             const SizedBox(height: 16),
             Text(
@@ -617,7 +619,7 @@ class _EmptyState extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: const Color(AppConstants.textSecondaryValue),
+                color: textSecondary,
               ),
             ),
             const SizedBox(height: 8),
@@ -626,7 +628,7 @@ class _EmptyState extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: Colors.grey.shade500,
+                color: textTertiary,
               ),
             ),
             const SizedBox(height: 24),

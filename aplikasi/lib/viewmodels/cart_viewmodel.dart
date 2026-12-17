@@ -1,4 +1,6 @@
 // lib/viewmodels/cart_viewmodel.dart
+import 'dart:developer';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/cart.dart';
@@ -29,12 +31,13 @@ class CartViewModel extends ChangeNotifier {
     try {
       await _ensureApiReady();
       _cart = await _apiService.getCart();
-      debugPrint(
-        'loadCart OK | items=${_cart?.items.length} | totalItems=${_cart?.totalItems}',
-      );
+      log('loadCart OK | items=${_cart?.items.length} | totalItems=${_cart?.totalItems}');
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      log('loadCart ERROR | ${e.message} | status=${e.statusCode}');
     } catch (e) {
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
-      debugPrint('loadCart ERROR | $_errorMessage');
+      log('loadCart ERROR | $_errorMessage');
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -43,9 +46,8 @@ class CartViewModel extends ChangeNotifier {
 
   Future<bool> addToCart(int productId, int quantity) async {
     if (productId <= 0 || quantity <= 0) {
-      _errorMessage =
-          'ID produk atau jumlah tidak valid (id=$productId, qty=$quantity).';
-      debugPrint('addToCart INVALID | $_errorMessage');
+      _errorMessage = 'ID produk atau jumlah tidak valid (id=$productId, qty=$quantity).';
+      log('addToCart INVALID | $_errorMessage');
       notifyListeners();
       return false;
     }
@@ -57,9 +59,7 @@ class CartViewModel extends ChangeNotifier {
     try {
       await _ensureApiReady();
       final Cart? result = await _apiService.addToCart(productId, quantity);
-      debugPrint(
-        'addToCart RAW | items=${result?.items.length} | totalItems=${result?.totalItems}',
-      );
+      log('addToCart RAW | items=${result?.items.length} | totalItems=${result?.totalItems}');
 
       if (result == null || result.items.isEmpty) {
         _cart = await _apiService.getCart();
@@ -67,13 +67,15 @@ class CartViewModel extends ChangeNotifier {
         _cart = result;
       }
 
-      debugPrint(
-        'addToCart FINAL | items=${_cart?.items.length} | totalItems=${_cart?.totalItems}',
-      );
+      log('addToCart FINAL | items=${_cart?.items.length} | totalItems=${_cart?.totalItems}');
       return true;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      log('addToCart ERROR | ${e.message} | status=${e.statusCode}');
+      return false;
     } catch (e) {
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
-      debugPrint('addToCart ERROR | $_errorMessage');
+      log('addToCart ERROR | $_errorMessage');
       return false;
     } finally {
       _isLoading = false;
@@ -98,13 +100,15 @@ class CartViewModel extends ChangeNotifier {
       } else {
         _cart = result;
       }
-      debugPrint(
-        'updateCartItem OK | items=${_cart?.items.length} | totalItems=${_cart?.totalItems}',
-      );
+      log('updateCartItem OK | items=${_cart?.items.length} | totalItems=${_cart?.totalItems}');
       return true;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      log('updateCartItem ERROR | ${e.message} | status=${e.statusCode}');
+      return false;
     } catch (e) {
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
-      debugPrint('updateCartItem ERROR | $_errorMessage');
+      log('updateCartItem ERROR | $_errorMessage');
       return false;
     } finally {
       _isLoading = false;
@@ -124,9 +128,13 @@ class CartViewModel extends ChangeNotifier {
         _cart = await _apiService.getCart();
       }
       return success;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      log('removeCartItem ERROR | ${e.message} | status=${e.statusCode}');
+      return false;
     } catch (e) {
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
-      debugPrint('removeCartItem ERROR | $_errorMessage');
+      log('removeCartItem ERROR | $_errorMessage');
       return false;
     } finally {
       _isLoading = false;
@@ -146,9 +154,13 @@ class CartViewModel extends ChangeNotifier {
         _cart = Cart(items: [], totalItems: 0, totalPrice: 0.0);
       }
       return success;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      log('clearCart ERROR | ${e.message} | status=${e.statusCode}');
+      return false;
     } catch (e) {
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
-      debugPrint('clearCart ERROR | $_errorMessage');
+      log('clearCart ERROR | $_errorMessage');
       return false;
     } finally {
       _isLoading = false;
